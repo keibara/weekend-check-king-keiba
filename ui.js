@@ -124,7 +124,7 @@ const cells=[t.人気==null?'―':esc(t.人気),dtVal(t.頭数),dtUnit(t.着差,
 const grade=a?a.grade:'未回顧'
 const gradeCls=!a?'chip-none':String(grade).startsWith('暫定')?'chip-prov':'chip-done'
 return '<div class=dt-run><div class=dt-run-head><b>'+esc(head)+(t.クラス?'（'+esc(t.クラス)+'）':'')+(t.レース名?' '+esc(t.レース名):'')+'</b><span class=dt-finwrap>'+finHtml+'</span></div>'
-+'<table class=dt-nums><colgroup><col style="width:10%"><col style="width:11%"><col style="width:13%"><col style="width:15%"><col style="width:21%"><col style="width:13%"><col style="width:17%"></colgroup><tr>'+join(['人気','頭数','着差<span class=u>(秒)</span>','タイム','上がり<span class=u>(秒)</span>','通過','騎手<br>斤量<span class=u>(kg)</span>'],x=>'<th>'+x+'</th>')+'</tr><tr>'+join(cells,x=>'<td>'+x+'</td>')+'</tr></table>'
++'<table class=dt-nums><colgroup><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:14%"><col style="width:21%"><col style="width:14%"><col style="width:19%"></colgroup><tr>'+join(['人気','頭数','着差<br><span class=u>(秒)</span>','タイム','上がり<br><span class=u>(秒・順位)</span>','通過','騎手<br>斤量<span class=u>(kg)</span>'],x=>'<th>'+x+'</th>')+'</tr><tr>'+join(cells,x=>'<td>'+x+'</td>')+'</tr></table>'
 +'<div class=dt-chips><span class="chip chip-idx">指数 '+dtVal(t.能力指数)+'</span><span class="chip chip-lv">レベル '+dtVal(t.レースレベル)+'</span>'
 +(t.馬場?'<span class="chip chip-lv">馬場 '+esc(t.馬場)+'</span>':'')
 +'<span class="chip '+gradeCls+'">回顧 '+esc(String(grade).replace(' ',''))+'</span></div>'
