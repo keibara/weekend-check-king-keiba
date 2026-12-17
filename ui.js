@@ -68,6 +68,19 @@ return '<div class=dt-stylebar role=img aria-label="脚質割合 '+join(styles,(
 +join(h.dist,(x,j)=>x?'<span style="width:'+x+'%;background:'+stylePale[j][0]+';color:'+stylePale[j][1]+'" title="'+styles[j]+' '+x+'%">'+styles[j][0]+x+'</span>':'')
 +'</div>'+(zeros?'<div class=dt-stylezero>'+zeros+'</div>':'')
 }
+/* 近走の単位は見出し側に付け、セル内は数字のみで列を揃える。上がりは「34.5（1位）」形式。
+   順位はデータにある場合のみ表示し、なければ推測せず「（―）」とする */
+const dtUnit=(x,u)=>{const v=dtVal(x);if(v==='―')return v;const str=String(x);return esc(str.endsWith(u)?str.slice(0,-u.length):str)}
+function agariCell(t){
+const raw=t.上がり
+if(raw==null||raw===''||['未取得','未判定','未接続'].includes(raw))return '―'
+const str=String(raw),m=str.match(/\d+(?:\.\d+)?/)
+if(!m)return esc(str)
+const inStr=str.match(/[（(](\d+)位[）)]/)
+let rank=t.上がり順位??t.上がり位??t.後3F順位??t.agariRank??t.last3fRank??(inStr?inStr[1]:null)
+if(rank===''||['未取得','未判定','未接続','未確認'].includes(rank))rank=null
+return '<span class=dt-agari>'+m[0]+'</span><span class=dt-rank>（'+(rank==null?'―':esc(rank)+'位')+'）</span>'
+}
 function runBlock(t){
 const a=reviews[t.runId]
 const p=String(t.date||'').split(' ')
@@ -75,11 +88,11 @@ const head=p.length>=3?p[0]+' '+p[1]+' '+p[2]:String(t.date||'―')
 const fin=t.着順
 const finHtml=fin==null?dtMiss:'<b class="dt-fin '+(fin===1?'f1':fin===2?'f2':fin===3?'f3':'')+'">'+fin+'</b><small>着</small>'
 const riderW=[t.騎手,t.斤量==null?'':fmtW(t.斤量)].filter(x=>x!=null&&x!=='').join(' ')
-const cells=[t.人気==null?'―':t.人気+'人気',dtVal(t.頭数),dtVal(t.着差),dtVal(t.タイム),dtVal(t.上がり),dtVal(t.通過),riderW?esc(riderW):'―']
+const cells=[t.人気==null?'―':esc(t.人気),dtVal(t.頭数),dtUnit(t.着差,'秒'),dtVal(t.タイム),agariCell(t),dtVal(t.通過),riderW?esc(riderW):'―']
 const grade=a?a.grade:'未回顧'
 const gradeCls=!a?'chip-none':String(grade).startsWith('暫定')?'chip-prov':'chip-done'
 return '<div class=dt-run><div class=dt-run-head><b>'+esc(head)+(t.クラス?'（'+esc(t.クラス)+'）':'')+(t.レース名?' '+esc(t.レース名):'')+'</b><span class=dt-finwrap>'+finHtml+'</span></div>'
-+'<table class=dt-nums><tr>'+join(['人気','頭数','着差','タイム','上がり','通過','騎手・斤量'],x=>'<th>'+x+'</th>')+'</tr><tr>'+join(cells,x=>'<td>'+x+'</td>')+'</tr></table>'
++'<table class=dt-nums><colgroup><col style="width:12%"><col style="width:7%"><col style="width:12%"><col style="width:14%"><col style="width:23%"><col style="width:11%"><col style="width:21%"></colgroup><tr>'+join(['人気','頭数','着差<span class=u>(秒)</span>','タイム','上がり<span class=u>(秒)</span>','通過','騎手斤量<span class=u>(kg)</span>'],x=>'<th>'+x+'</th>')+'</tr><tr>'+join(cells,x=>'<td>'+x+'</td>')+'</tr></table>'
 +'<div class=dt-chips><span class="chip chip-idx">指数 '+dtVal(t.能力指数)+'</span><span class="chip chip-lv">レベル '+dtVal(t.レースレベル)+'</span>'
 +(t.馬場?'<span class="chip chip-lv">馬場 '+esc(t.馬場)+'</span>':'')
 +'<span class="chip '+gradeCls+'">回顧 '+esc(String(grade).replace(' ',''))+'</span></div>'
@@ -91,10 +104,10 @@ const r=races[i],h=r.horses.find(t=>t.no===n),dlg=$('dialog')
 const total=score(h.scores[4]),totalCls='rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)
 const pros=r.pros?.startsWith(h.no+'番')?r.pros:null,cons=r.cons?.startsWith(h.no+'番')?r.cons:null
 const reviewed=h.runs.filter(t=>reviews[t.runId]).length
-dlg.innerHTML='<div class=flex>'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button onclick="this.closest(\'dialog\').close()">閉じる ×</button></div>'
+dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">閉じる ×</button></div><div class=dt-body>'
 +'<div class=dt-sub>'+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'・'+esc(r.track)+'／'+esc(riderFull(h))+' '+fmtW(h.weight)+'／総合力 <b class="dt-total '+totalCls+'">'+(total??'―')+'</b> '+dtMark(h)+'</div>'
 +'<h3 class=dt-sec>今回<span>'+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'・'+esc(r.track)+'</span></h3>'
-+'<table class=dt-eval><tr><th>騎手・斤量</th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
++'<table class=dt-eval><tr><th>騎手斤量<span class=u>(kg)</span></th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
 +'<tr><td>'+esc(riderFull(h))+' '+fmtW(h.weight)+'</td>'
 +'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??dtMiss)+'</td>'
 +join(h.scores.slice(1,4),x=>'<td>'+signed(x)+'</td>')
@@ -107,8 +120,8 @@ dlg.innerHTML='<div class=flex>'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><
 +'</table>')
 +'<h3 class=dt-sec>近走<span>成績（近'+h.runs.length+'走）</span></h3><div class=dt-count>直近'+h.runs.length+'走のうち <b>回顧済み'+reviewed+'走</b>／未回顧'+(h.runs.length-reviewed)+'走</div>'
 +join(h.runs,runBlock)
-+fold('監査情報',rows({レース:r.id,馬:h.horseId,取得:r.at,版:r.version,出典:r.source,過去走:h.runs.map(t=>t.runId).join(' / ')}))
-dlg.showModal();dlg.scrollTop=0
++fold('監査情報',rows({レース:r.id,馬:h.horseId,取得:r.at,版:r.version,出典:r.source,過去走:h.runs.map(t=>t.runId).join(' / ')}))+'</div>'
+dlg.tabIndex=-1;dlg.showModal();dlg.scrollTop=0;dlg.focus({preventScroll:true})
 }
 const metrics=(keys,data={})=>join(keys.split(' '),k=>row(k,data[k]))
 function bets(){
