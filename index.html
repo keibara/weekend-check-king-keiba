@@ -39,7 +39,7 @@ summary.head{list-style:none;padding:10px 0;font-weight:400}
 details[open]>.head .rchip:after{content:" −"}
 .sub{margin:3px 0}
 .grass{color:#16a34a}.sand{color:#b45309}
-.stats{display:flex;justify-content:flex-start;flex-wrap:nowrap;gap:2px 12px;white-space:nowrap;overflow:hidden;font-size:12px}
+.stats{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:2px 12px;font-size:12px}
 .stats b{letter-spacing:-.08em}
 .gold{color:#ca8a04}.red{color:#dc2626}.off{color:#94a3b8}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}
@@ -121,9 +121,13 @@ details:last-child>summary{border:0}
 .rleft{display:flex;flex-direction:column;align-items:center;gap:1px;flex:none;width:52px}
 .rleft time{font-weight:700;color:var(--blue);font-size:12px;white-space:nowrap;line-height:1.3}
 .rmain{flex:1;min-width:0}
-.rmain strong{display:block;font-size:16px;font-weight:900;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rmain strong{display:block;font-size:16px;font-weight:900;line-height:1.35;overflow-wrap:break-word}
 .rchip{flex:none;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--ink2);white-space:nowrap}
 .rchip.done{background:#e6f4ec;color:#0a7d3b}
+.rclass{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.rmeta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.courselink{min-height:44px;padding:2px 4px;background:none;border:none;color:var(--blue);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.course-row.course-hit{background:var(--blue-bg);border-radius:6px;scroll-margin-top:110px}
 .legend{font-size:11.5px;color:var(--ink2);margin:2px 0 6px;line-height:1.6;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}
 .legend .sw{display:inline-block;width:14px;height:9px;border-radius:2px;vertical-align:-1px;margin-right:3px}
 .icon-btn{width:36px;height:36px;min-height:36px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;font-size:17px;flex:none;padding:0}
@@ -185,7 +189,7 @@ details:last-child>summary{border:0}
 .course-map figcaption{font-size:11px;color:var(--ink2);text-align:center;padding:2px 0 4px}
 /* 個別馬詳細: 表形式・成績中心（競馬新聞の戦績欄イメージ）。罫線は出馬表と同じ --tbl 統一 */
 dialog .pos{color:#16a34a}dialog .neg{color:#dc2626}dialog .zero{color:#6b7280}dialog .miss{color:#9ca3af}
-.dt-name{flex:1;min-width:0;text-align:center;margin:0;font-size:19px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-name{flex:1;min-width:0;text-align:center;margin:0;font-size:19px;line-height:1.3;overflow-wrap:break-word}
 .dt-sub{text-align:center;font-size:12.5px;color:var(--ink2);margin:8px 0 2px;line-height:1.55;overflow-wrap:break-word}
 .dt-sec{display:flex;align-items:baseline;gap:10px;background:var(--blue-bg);border-left:5px solid var(--nk);color:var(--nk);font-size:16px;font-weight:900;padding:6px 10px;margin:16px 0 8px;line-height:1.4}
 .dt-sec span{font-size:12.5px;color:#475569;font-weight:700}
@@ -195,7 +199,7 @@ dialog .pos{color:#16a34a}dialog .neg{color:#dc2626}dialog .zero{color:#6b7280}d
 .dt-eval{margin-top:10px;font-size:13.5px;text-align:center;table-layout:fixed}
 .dt-eval th{background:var(--chip);color:#475569;font-weight:700;border:1.5px solid var(--tbl);padding:5px 1px;font-size:12px;line-height:1.3;white-space:nowrap}
 .dt-eval td{border:1.5px solid var(--tbl);padding:6px 1px;font-weight:900;font-size:16px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dt-eval td:first-child{font-size:14px}
+.dt-eval td:first-child{font-size:13.5px;overflow:visible;text-overflow:clip}
 .dt-ab.rkS{color:#3f51b5}.dt-ab.rkA{color:#2456c8}.dt-ab.rkB{color:#0f766e}.dt-ab.rkC{color:#6b7280}.dt-ab.rkD{color:#36454f}
 .dt-total.rkS{color:#c89100}.dt-total.rkA{color:#2456c8}.dt-total.rkB{color:#0f766e}.dt-total.rkC{color:#6b7280}.dt-total.rkD{color:#36454f}
 .dt-eval td.dt-total{font-size:19px}
@@ -221,7 +225,7 @@ dialog .pos{color:#16a34a}dialog .neg{color:#dc2626}dialog .zero{color:#6b7280}d
 .dt-finwrap small{font-size:12px;color:var(--ink2)}
 .dt-nums{font-size:12.5px;text-align:center;table-layout:fixed}
 .dt-nums th{color:var(--ink2);font-weight:700;background:var(--sub);border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 0;font-size:11.5px;line-height:1.3;white-space:nowrap}
-.dt-nums td{border-right:1px solid var(--line);padding:6px 0;font-weight:700;font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.dt-nums td{border-right:1px solid var(--line);padding:6px 1px;font-weight:700;font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .dt-nums .u,.dt-eval .u{font-size:9.5px;font-weight:700;color:var(--ink2)}
 .dt-nums .dt-rank{font-size:10.5px;font-weight:700;color:#475569}
 .dt-nums .dt-agari{font-size:13.5px}
