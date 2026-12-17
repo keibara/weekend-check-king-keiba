@@ -66,7 +66,7 @@ const a=analysis[scope]
 return pick(['探索研究','正式な独立検証'],scope,'changeScope')+card(scope?'正式検証対象外 · 仮データ':'探索研究',metrics('対象レース数 対象頭数 勝率 複勝率 回収率',a)+join(['総合力順位別','能力評価別','条件評価別','回顧評価別','市場評価別','本命信頼度の精度','波乱度の精度','予想印別','評価方式・バージョン別比較'],k=>fold(k,metrics('対象レース数 対象頭数 勝率 複勝率 回収率',a[k]))))
 }
 /* コース解説: 既存サイトのコース解説タブ構成を再現（競馬場チップ＋芝/ダート切替＋件数＋一覧＋解説展開）。
-   データは courses.js（既存公開資料）のみ。コース図は素材がないためデータ項目に基づく自作模式図SVG */
+   データは courses.js（既存公開資料）のみ。コース図はJRA公式コース紹介ページのコース平面図を公式URL参照（出典・リンク付き） */
 const VENUE_MAJOR=['東京','中山','中京','京都','阪神'],VENUE_LOCAL=['札幌','函館','福島','新潟','小倉']
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 function subLine(c){
@@ -80,29 +80,28 @@ function subLine(c){
  else if(c.turn==='外→内')parts.push('外→内回り')
  return parts.join('・')
 }
-function courseMap(venue,all){
- const cs=all.filter(c=>c.venue===venue),dir=cs[0]?.direction||'',hill=cs[0]?.hill||''
- const turns=[...new Set(cs.map(c=>c.turn))],hasInOut=turns.includes('内')&&turns.includes('外')
- const turfStraight=cs.filter(c=>c.surface==='芝'&&c.straight).map(c=>c.straight)
- const straight=turfStraight.length?Math.max(...turfStraight):null
- const hasDirt=cs.some(c=>c.surface==='ダート'),hasStraightCourse=turns.includes('直線')
- /* 模式図: 芝=外側の緑、ダート=内側の茶。内/外回りがある場は芝を2重に描く。矢印は回り方向（左回り=反時計回り） */
- const oval=(rx,ry,color,w,dash)=>'<ellipse cx="160" cy="78" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="'+color+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="5 4"':'')+'/>'
- const arrow=dir==='左'
-  ?'<path d="M196 22 L172 14 L180 34 Z" fill="#1f4fc4"/>'
-  :'<path d="M124 22 L148 14 L140 34 Z" fill="#1f4fc4"/>'
- return '<figure class=course-map><svg viewBox="0 0 320 170" role="img" aria-label="'+venue+'競馬場 コース模式図（'+dir+'回り）">'
-  +(hasInOut?oval(138,58,'#16a34a',9)+oval(122,46,'#4ade80',7):oval(132,54,'#16a34a',11))
-  +(hasDirt?oval(hasInOut?104:112,hasInOut?34:38,'#b45309',8):'')
-  +(hasStraightCourse?'<line x1="30" y1="152" x2="290" y2="152" stroke="#16a34a" stroke-width="7"/><text x="160" y="166" text-anchor="middle" class=cm-t>芝直線コースあり</text>':'')
-  +arrow
-  +'<line x1="205" y1="'+(hasInOut?128:124)+'" x2="205" y2="'+(hasInOut?146:142)+'" stroke="#dc2626" stroke-width="3"/><text x="212" y="'+(hasInOut?142:138)+'" class=cm-g>ゴール</text>'
-  +'<text x="160" y="74" text-anchor="middle" class=cm-v>'+venue+'</text>'
-  +'<text x="160" y="92" text-anchor="middle" class=cm-t>'+dir+'回り'+(straight?'・最後の直線 最大'+straight+'m':'')+'</text>'
-  +'<text x="160" y="106" text-anchor="middle" class=cm-t>坂 '+esc(hill)+(hasInOut?'・内回り/外回り':'')+'</text>'
-  +'<text x="26" y="30" class=cm-l fill="#16a34a">芝</text>'
-  +(hasDirt?'<text x="26" y="48" class=cm-l fill="#b45309">ダート</text>':'')
-  +'</svg><figcaption>'+venue+'競馬場 コース模式図（形状は模式・直線長/回り/坂はコース資料の値）</figcaption></figure>'
+/* JRA公式「コース紹介」各競馬場ページのコース平面図。画像URLは2026-12-17に各公式ページ実物で確認したもの（福島のみversion付き）。
+   画像は公式URLをそのまま参照し、再配布しない。平面図は芝・ダート両コースを含む1枚のため芝/ダート切替でも同じ図 */
+const JRA_COURSE={
+ '札幌':['sapporo','pic_course_heimenzu.gif'],
+ '函館':['hakodate','pic_course_heimenzu.gif'],
+ '福島':['fukushima','pic_course_heimenzu.gif?version=202407'],
+ '新潟':['niigata','pic_course_heimenzu.gif'],
+ '東京':['tokyo','pic_course_heimenzu.gif'],
+ '中山':['nakayama','pic_course_heimenzu.gif'],
+ '中京':['chukyo','pic_course_heimenzu.gif'],
+ '京都':['kyoto','pic_course_heimenzu.gif'],
+ '阪神':['hanshin','pic_course_heimenzu.gif'],
+ '小倉':['kokura','pic_course_heimenzu.gif']
+}
+function courseMap(venue){
+ const j=JRA_COURSE[venue]
+ if(!j)return ''
+ const page='https://www.jra.go.jp/facilities/race/'+j[0]+'/course/'
+ const img=page+'img/'+j[1]
+ return '<figure class=course-map><img src="'+img+'" alt="'+venue+'競馬場 コース平面図（JRA公式）" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">'
+  +'<p class=course-map-fallback hidden>コース平面図を読み込めませんでした。<a href="'+page+'" target="_blank" rel="noopener">JRA公式 コース紹介（'+venue+'競馬場）</a>で確認してください。</p>'
+  +'<figcaption>出典: <a href="'+page+'" target="_blank" rel="noopener">JRA公式 コース紹介（'+venue+'競馬場）</a></figcaption></figure>'
 }
 function statsTable(title,rows){
  let h='<table class=cstats-table><tr><th>'+esc(title)+'</th><th>勝率</th><th>複勝率</th><th>出走</th></tr>'
@@ -138,7 +137,7 @@ html+='<div class=filters role=group aria-label="芝とダートの切り替え"
 const shown=all.filter(c=>c.venue===cv&&(cs==='all'||c.surface===cs))
  .sort((a,b)=>a.surface!==b.surface?(a.surface==='芝'?-1:1):a.distance-b.distance)
 html+='<p class=course-count>'+shown.length+'コース表示（全'+all.length+'コース）</p>'
-html+='<div class=course-group><h3>'+esc(cv)+'</h3>'+courseMap(cv,all)
+html+='<div class=course-group><h3>'+esc(cv)+'</h3>'+courseMap(cv)
 html+=join(shown,c=>{
  const feat=(c.straight==null||c.elevDiff==null)?'<p class=course-straight-note>直線コース</p>':'<div class=course-nums><div class=course-num><span class=course-num-l>最後の直線</span><span class=course-num-v>'+esc(c.straight)+'<span class=course-num-u>m</span></span></div><div class=course-num><span class=course-num-l>高低差</span><span class=course-num-v>'+esc(c.elevDiff)+'<span class=course-num-u>m</span></span></div></div>'
  const kw=c.keywords?'<div class=course-kwchips>'+String(c.keywords).split('・').map(k=>'<span class=ckw>'+esc(k.trim())+'</span>').join('')+'</div>':''
