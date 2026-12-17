@@ -94,7 +94,15 @@ dialog:focus{outline:none}
 .dt-close:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .run{border-left:3px solid var(--blue);padding:4px 10px;margin:10px 0;background:var(--sub);font-size:13.5px}
 .row b{text-align:right;font-weight:900}
-/* 買い目: 1スタイルを横並び数行に圧縮（券種・軸/相手・枠色チップ22px・本線/点数を1行に）。オッズは表示しない */
+/* 買い目: 閉じた状態は要約（スタイル名・券種・チップ・点数）、開くと詳細（本線/押さえ・軸/相手・丸数字・推奨枠）。オッズは表示しない */
+.betfold{border-bottom:1px solid var(--line)}
+.betfold>summary{border:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;padding:6px 0;line-height:1.3;cursor:pointer;list-style:none}
+.betfold>summary::-webkit-details-marker{display:none}
+.betfold .blabel{flex:none;width:62px;font-size:13px;font-weight:800;white-space:nowrap}
+.betopen{margin-left:auto;flex:none;font-size:11px;font-weight:800;color:var(--blue)}
+.betfold[open] .betopen{color:var(--ink2)}
+.betdetail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;padding:2px 0 8px 69px;line-height:1.35}
+.betmaru{font-size:12px;font-weight:800;white-space:nowrap}
 .betrow{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;padding:5px 0;border-bottom:1px solid var(--line);line-height:1.3}
 .betrow>.blabel{flex:none;width:62px;font-size:13px;font-weight:800;white-space:nowrap}
 .betitem{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;min-width:0}
@@ -106,7 +114,7 @@ dialog:focus{outline:none}
 .betchip{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 3px;border:1px solid var(--tbl);border-radius:3px;background:var(--chip);font-size:12px;font-weight:900;line-height:1}
 .betsub{font-size:11px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .betdiv{color:var(--tbl);font-weight:700}
-@media(max-width:360px){.betrow>.blabel{width:56px;font-size:12.5px}.betchip{min-width:22px;height:22px}}
+@media(max-width:360px){.betrow>.blabel,.betfold .blabel{width:56px;font-size:12.5px}.betdetail{padding-left:63px}.betchip{min-width:22px;height:22px}}
 details:last-child>summary{border:0}
 @media(max-width:560px){
  main,header>div{padding-left:12px;padding-right:12px}
