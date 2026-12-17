@@ -103,12 +103,12 @@ const p=String(t.date||'').split(' ')
 const head=p.length>=3?p[0]+' '+p[1]+' '+p[2]:String(t.date||'―')
 const fin=t.着順
 const finHtml=fin==null?dtMiss:'<b class="dt-fin '+(fin===1?'f1':fin===2?'f2':fin===3?'f3':'')+'">'+fin+'</b><small>着</small>'
-const riderW=[t.騎手,t.斤量==null?'':fmtW(t.斤量)].filter(x=>x!=null&&x!=='').join(' ')
-const cells=[t.人気==null?'―':esc(t.人気),dtVal(t.頭数),dtUnit(t.着差,'秒'),dtVal(t.タイム),agariCell(t),dtVal(t.通過),riderW?esc(riderW):'―']
+const riderW=[t.騎手,t.斤量==null?'':fmtW(t.斤量)].filter(x=>x!=null&&x!=='').map(esc).join('<br>')
+const cells=[t.人気==null?'―':esc(t.人気),dtVal(t.頭数),dtUnit(t.着差,'秒'),dtVal(t.タイム),agariCell(t),dtVal(t.通過),riderW||'―']
 const grade=a?a.grade:'未回顧'
 const gradeCls=!a?'chip-none':String(grade).startsWith('暫定')?'chip-prov':'chip-done'
 return '<div class=dt-run><div class=dt-run-head><b>'+esc(head)+(t.クラス?'（'+esc(t.クラス)+'）':'')+(t.レース名?' '+esc(t.レース名):'')+'</b><span class=dt-finwrap>'+finHtml+'</span></div>'
-+'<table class=dt-nums><colgroup><col style="width:12%"><col style="width:7%"><col style="width:12%"><col style="width:14%"><col style="width:23%"><col style="width:11%"><col style="width:21%"></colgroup><tr>'+join(['人気','頭数','着差<span class=u>(秒)</span>','タイム','上がり<span class=u>(秒)</span>','通過','騎手・斤量<span class=u>(kg)</span>'],x=>'<th>'+x+'</th>')+'</tr><tr>'+join(cells,x=>'<td>'+x+'</td>')+'</tr></table>'
++'<table class=dt-nums><colgroup><col style="width:12%"><col style="width:7%"><col style="width:12%"><col style="width:16%"><col style="width:26%"><col style="width:11%"><col style="width:16%"></colgroup><tr>'+join(['人気','頭数','着差<span class=u>(秒)</span>','タイム','上がり<span class=u>(秒)</span>','通過','騎手<br>斤量<span class=u>(kg)</span>'],x=>'<th>'+x+'</th>')+'</tr><tr>'+join(cells,x=>'<td>'+x+'</td>')+'</tr></table>'
 +'<div class=dt-chips><span class="chip chip-idx">指数 '+dtVal(t.能力指数)+'</span><span class="chip chip-lv">レベル '+dtVal(t.レースレベル)+'</span>'
 +(t.馬場?'<span class="chip chip-lv">馬場 '+esc(t.馬場)+'</span>':'')
 +'<span class="chip '+gradeCls+'">回顧 '+esc(String(grade).replace(' ',''))+'</span></div>'
@@ -123,8 +123,8 @@ const reviewed=h.runs.filter(t=>reviews[t.runId]).length
 dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">閉じる ×</button></div><div class=dt-body>'
 +'<div class=dt-sub>'+esc(r.venue)+' '+r.no+'R '+raceTitle(r)+'・'+esc(r.track)+'／'+esc(riderFull(h))+' '+fmtW(h.weight)+'／総合力 <b class="dt-total '+totalCls+'">'+(total??'―')+'</b> '+dtMark(h)+'</div>'
 +'<h3 class=dt-sec>今回<span>'+esc(r.venue)+' '+r.no+'R '+raceTitle(r)+'・'+esc(r.track)+'</span></h3>'
-+'<table class=dt-eval><colgroup><col style="width:26%"><col style="width:12%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:17%"><col style="width:15%"></colgroup><tr><th>騎手・斤量<span class=u>(kg)</span></th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
-+'<tr><td>'+esc(riderFull(h))+' '+fmtW(h.weight)+'</td>'
++'<table class=dt-eval><colgroup><col style="width:18%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:19%"><col style="width:17%"></colgroup><tr><th>騎手<br>斤量<span class=u>(kg)</span></th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
++ '<tr><td>'+esc(riderFull(h))+'<br>'+fmtW(h.weight)+'</td>'
 +'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??dtMiss)+'</td>'
 +join(h.scores.slice(1,4),x=>'<td>'+signed(x)+'</td>')
 +'<td class="dt-total '+totalCls+'">'+(total??dtMiss)+'</td><td>'+dtMark(h)+'</td></tr></table>'
