@@ -19,49 +19,8 @@ const betGroups=b=>{
 const betLine=b=>{const g=betGroups(b);return g.length?g.map(x=>x.map(circled).join('')).join('-'):'―'}
 /* IPAT風表示: 券種＋買い方見出し、軸/相手（3連系は馬1/馬2/馬3）ラベル行、馬番は枠色チップ、右に点数。
    枠色は出馬表の馬番→枠対応（r.horses）がある場合のみ色付けし、対応がなければ推測せず無色チップ。
-   オッズはデータ（odds / oddsMin・oddsMax）がある場合のみ表示し、なければ捏造せず非表示 */
+   オッズは現時点では分からないため表示しない（実オッズが確認できる場合のみ将来表示）。点数は買い目データの count のみ */
 const betMethod=(b,g)=>b.method||b['買い方']||(g.length>=3?'フォーメーション':g.length===2?'ながし':'')
-const betOdds=b=>{const lo=b.oddsMin??b.odds_min,hi=b.oddsMax??b.odds_max,o=b.odds??b['オッズ']
- if(lo!=null&&hi!=null)return lo+'倍 〜 '+hi+'倍'
- if(o!=null&&o!=='')return String(o).endsWith('倍')?o:o+'倍'
- return ''}
-const betChip=(n,r)=>{const h=r?.horses?.find(x=>x.no===n)
- return '<span class=betchip'+(h?' style="'+frameStyle(h)+'"':'')+'>'+n+'</span>'}
-const betItem=(b,extra,r)=>{const g=betGroups(b),labels=g.length>=3?['馬1','馬2','馬3']:g.length===2?['軸','相手']:['馬番']
- const odds=betOdds(b)
- return '<div class=betitem><div class=bethead><span class=bettype>'+esc(b.type||'―')+(betMethod(b,g)?' <span class=betmethod>'+esc(betMethod(b,g))+'</span>':'')+'</span>'+(b.count!=null?'<span class=betcount>'+b.count+'点</span>':'')+'</div>'
- +(g.length?join(g,(x,j)=>'<div class=betgrow><span class=betglabel>'+labels[j]+'</span><span class=betchips>'+join(x,n=>betChip(n,r))+'</span></div>'):'<div class=betline>―</div>')
- +(odds?'<div class=betodds>'+esc(odds)+'</div>':'')
- +'<div class=betsub>'+[betLine(b),b.role,extra].filter(Boolean).join('　')+'</div></div>'}
-const betRow=(label,bets,extra,r)=>'<div class=betrow><span class=blabel>'+label+'</span><div class=blines>'+(bets.length?join(bets,b=>betItem(b,extra?extra(b):null,r)):'<div>―</div>')+'</div></div>'
-const buttons=(a,n,fn)=>join(a,(x,i)=>'<button class="'+(i===n?'on':'')+'" aria-pressed="'+(i===n)+'" onclick="'+fn+'('+i+')">'+x+'</button>')
-const pick=(...args)=>'<div class=pick>'+buttons(...args)+'</div>'
-const select=(a,n,fn)=>'<select aria-label="表示対象" onchange="'+fn+'(this.selectedIndex)">'+join(a,(x,i)=>'<option '+(i===n?'selected':'')+'>'+x+'</option>')+'</select>'
-const venue=i=>{v=i;race=0;draw()},tabTo=i=>{page=i;draw()},choose=i=>{race=i;draw()},changePlan=i=>{plan=i;draw()},changeScope=i=>{scope=i;draw()},course=i=>{ci=i;draw()},cvenue=x=>{cv=x;draw()},csurf=x=>{cs=x;draw()}
-const fmtW=w=>{const n=parseFloat(w);return Number.isFinite(n)?String(n):(w??'―')}
-const riderShort=h=>String(h.rider||'―').split(/[\s　]/)[0]
-const riderFull=h=>h.riderFull||h.rider||'―'
-const stars=(n,c)=>n==null?'<span class=off>―</span>':'<b class='+c+' aria-label="'+n+' / 5">'+'★'.repeat(n)+'☆'.repeat(5-n)+'</b>'
-const status=r=>'<div class=stats><span>信頼 '+stars(r.trust,'gold')+'</span><span>波乱 '+stars(r.upset,'red')+'</span></div>'
-/* レース名の直後にクラス。データ側のクラス項目（class/クラス/raceClass等）がある場合のみ表示し、なければ捏造しない。
-   レース名自体がクラス名（例「3歳以上2勝クラス」）の場合は重複表示しない */
-const raceClass=r=>{let c=r.class??r['クラス']??r.raceClass??r.race_class??r.gradeClass??r['条件']??null
- if(c&&typeof c==='object')c=c.value??c.name??null
- c=c==null?'':String(c).trim()
- if(!c||['未取得','未判定','未接続','未設定','―'].includes(c))return ''
- if(/^[123]勝$/.test(c))c+='クラス'
- if(String(r.name||'').includes(c))return ''
- return ' <span class=rclass>（'+esc(c)+'）</span>'}
-const raceTitle=r=>esc(r.name)+raceClass(r)
-/* レース見出しから該当コース解説へ。競馬場・芝ダ・距離で対象を特定し、解説タブで該当行を開いてスクロール */
-const courseLink=(r,i)=>'<button type=button class=courselink aria-label="'+esc(r.venue)+' '+esc(r.track)+' のコース解説を開く" onclick="event.preventDefault();event.stopPropagation();openCourse('+i+')">コース解説 ›</button>'
-function openCourse(i){const r=races[i];if(!r)return
- const m=String(r.track||'').match(/(芝|ダート)\s*(\d+)\s*m/)
- cv=r.venue;cs=m?m[1]:'all';courseTarget=m?{venue:r.venue,surface:m[1],distance:+m[2]}:null
- page=4;draw();window.scrollTo(0,0)}
-function listing(r,i){
-return '<details ontoggle="expand(this,'+i+')"><summary class=head><div class=rhead><span class=rleft><b class=num>'+r.no+'R</b><time>'+r.time+'</time></span><span class=rmain><strong>'+raceTitle(r)+'</strong><span class=sub><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+r.track+'</b>　'+r.horses.length+'頭　前走回顧 '+r.horses.filter(h=>reviews[h.runs[0]?.runId]).length+'/'+r.horses.length+'</span>'+status(r)+'</span><span class=rmeta><span class="rchip'+(results[r.id]?' done':'')+'">'+(results[r.id]?'結果済':'発走前')+'</span>'+courseLink(r,i)+'</span></div></summary><div></div></details>'
-}
 const frameStyle=h=>'background:'+['#ffffff','#1f2937','#dc2626','#1d4ed8','#facc15','#16a34a','#f97316','#f9a8d4'][h.frame-1]+';color:'+([2,3,4,6,7].includes(h.frame)?'#fff':'#111827')
 const box=h=>'<span class=box style="'+frameStyle(h)+'">'+h.no+'</span>'
 let races
