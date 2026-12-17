@@ -17,8 +17,23 @@ const betGroups=b=>{
   return n>18&&g.length>1?[...g].map(Number):[n]
  }).filter(g=>g.length)}
 const betLine=b=>{const g=betGroups(b);return g.length?g.map(x=>x.map(circled).join('')).join('-'):'―'}
-const betItem=(b,extra)=>'<div class=betitem><div class=bettype>'+esc(b.type||'―')+'</div><div class=betline>'+betLine(b)+'</div><div class=betsub>'+[b.role,b.count!=null?b.count+'点':null,extra].filter(Boolean).join('　')+'</div></div>'
-const betRow=(label,bets,extra)=>'<div class=betrow><span class=blabel>'+label+'</span><div class=blines>'+(bets.length?join(bets,b=>betItem(b,extra?extra(b):null)):'<div>―</div>')+'</div></div>'
+/* IPAT風表示: 券種＋買い方見出し、軸/相手（3連系は馬1/馬2/馬3）ラベル行、馬番は枠色チップ、右に点数。
+   枠色は出馬表の馬番→枠対応（r.horses）がある場合のみ色付けし、対応がなければ推測せず無色チップ。
+   オッズはデータ（odds / oddsMin・oddsMax）がある場合のみ表示し、なければ捏造せず非表示 */
+const betMethod=(b,g)=>b.method||b['買い方']||(g.length>=3?'フォーメーション':g.length===2?'ながし':'')
+const betOdds=b=>{const lo=b.oddsMin??b.odds_min,hi=b.oddsMax??b.odds_max,o=b.odds??b['オッズ']
+ if(lo!=null&&hi!=null)return lo+'倍 〜 '+hi+'倍'
+ if(o!=null&&o!=='')return String(o).endsWith('倍')?o:o+'倍'
+ return ''}
+const betChip=(n,r)=>{const h=r?.horses?.find(x=>x.no===n)
+ return '<span class=betchip'+(h?' style="'+frameStyle(h)+'"':'')+'>'+n+'</span>'}
+const betItem=(b,extra,r)=>{const g=betGroups(b),labels=g.length>=3?['馬1','馬2','馬3']:g.length===2?['軸','相手']:['馬番']
+ const odds=betOdds(b)
+ return '<div class=betitem><div class=bethead><span class=bettype>'+esc(b.type||'―')+(betMethod(b,g)?' <span class=betmethod>'+esc(betMethod(b,g))+'</span>':'')+'</span>'+(b.count!=null?'<span class=betcount>'+b.count+'点</span>':'')+'</div>'
+ +(g.length?join(g,(x,j)=>'<div class=betgrow><span class=betglabel>'+labels[j]+'</span><span class=betchips>'+join(x,n=>betChip(n,r))+'</span></div>'):'<div class=betline>―</div>')
+ +(odds?'<div class=betodds>'+esc(odds)+'</div>':'')
+ +'<div class=betsub>'+[betLine(b),b.role,extra].filter(Boolean).join('　')+'</div></div>'}
+const betRow=(label,bets,extra,r)=>'<div class=betrow><span class=blabel>'+label+'</span><div class=blines>'+(bets.length?join(bets,b=>betItem(b,extra?extra(b):null,r)):'<div>―</div>')+'</div></div>'
 const buttons=(a,n,fn)=>join(a,(x,i)=>'<button class="'+(i===n?'on':'')+'" aria-pressed="'+(i===n)+'" onclick="'+fn+'('+i+')">'+x+'</button>')
 const pick=(...args)=>'<div class=pick>'+buttons(...args)+'</div>'
 const select=(a,n,fn)=>'<select aria-label="表示対象" onchange="'+fn+'(this.selectedIndex)">'+join(a,(x,i)=>'<option '+(i===n?'selected':'')+'>'+x+'</option>')+'</select>'
@@ -54,7 +69,7 @@ function expand(el,i){
 if(!el.open||!el.isConnected)return
 race=i; if(el.lastElementChild.childElementCount)return
 const r=races[i], group=n=>join(r.horses.filter(h=>h.style===n),h=>'<button aria-label="'+h.name+' 詳細" onclick="horse('+i+','+h.no+')">'+box(h)+'</button>')
-el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝近3走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+fold('展開予測・脚質配置図','<p>'+join(r.pace,(x,j)=>'SMH'[j]+'　'+(x??'―')+'　　')+'</p><div class=map>'+join(styles,(s,j)=>'<div style="border-top:4px solid '+colors[j]+'">'+s+'<br>'+r.horses.filter(h=>h.style===j).length+'頭'+group(j)+'</div>')+'</div>不明 '+group(null))+fold('買い目（仮データ）',join(plans,(p,j)=>betRow(p,r.bets[j]))+'<button onclick="choose('+i+');tabTo(2)">買い目・結果を開く</button>')
+el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝近3走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+fold('展開予測・脚質配置図','<p>'+join(r.pace,(x,j)=>'SMH'[j]+'　'+(x??'―')+'　　')+'</p><div class=map>'+join(styles,(s,j)=>'<div style="border-top:4px solid '+colors[j]+'">'+s+'<br>'+r.horses.filter(h=>h.style===j).length+'頭'+group(j)+'</div>')+'</div>不明 '+group(null))+fold('買い目（仮データ）',join(plans,(p,j)=>betRow(p,r.bets[j],null,r))+'<button onclick="choose('+i+');tabTo(2)">買い目・結果を開く</button>')
 sortRows(i,-1,1)
 }
 function printRace(i){
@@ -158,7 +173,7 @@ dlg.tabIndex=-1;dlg.showModal();dlg.scrollTop=0;dlg.focus({preventScroll:true})
 const metrics=(keys,data={})=>join(keys.split(' '),k=>row(k,data[k]))
 function bets(){
 const r=races[race],a=results[r.id],s=a?.settled?.[plan]
-return select(races.map(t=>t.no+'R '+t.name),race,'choose')+status(r)+card('買い目スタイル',pick(plans,plan,'changePlan')+row('暫定推奨',r.recommend??'―')+row('理由',r.reason??'―')+fold('4スタイルを比較',join(plans,(p,j)=>betRow(p,r.bets[j],b=>'仮想 '+b.yen+'円'))))+'<div class=grid>'+card('発走前 · '+plans[plan],join(['本線','押さえ'],role=>'<h3>'+role+'</h3>'+(join(r.bets[plan].filter(b=>b.role===role),b=>betItem({...b,role:null},'仮想 '+b.yen+'円'))||'―')))+card('確定結果',rows({着順:a?.order,的中判定:s?.[0],払戻金:s&&s[1]+'円',仮想収支:s&&s[2]+'円'}))+'</div>'+card('仮想成績',metrics('対象レース数 的中数 的中率 回収率 仮想購入総額 仮想払戻総額 累積仮想収支',summaries.total)+join(['スタイル別','券種別','本命信頼度別','波乱度別','信頼度 × 波乱度','本線のみ / 本線＋押さえ'],k=>fold(k,rows(summaries[k]||{成績:null}))))
+return select(races.map(t=>t.no+'R '+t.name),race,'choose')+status(r)+card('買い目スタイル',pick(plans,plan,'changePlan')+row('暫定推奨',r.recommend??'―')+row('理由',r.reason??'―')+fold('4スタイルを比較',join(plans,(p,j)=>betRow(p,r.bets[j],b=>'仮想 '+b.yen+'円',r))))+'<div class=grid>'+card('発走前 · '+plans[plan],join(['本線','押さえ'],role=>'<h3>'+role+'</h3>'+(join(r.bets[plan].filter(b=>b.role===role),b=>betItem({...b,role:null},'仮想 '+b.yen+'円',r))||'―')))+card('確定結果',rows({着順:a?.order,的中判定:s?.[0],払戻金:s&&s[1]+'円',仮想収支:s&&s[2]+'円'}))+'</div>'+card('仮想成績',metrics('対象レース数 的中数 的中率 回収率 仮想購入総額 仮想払戻総額 累積仮想収支',summaries.total)+join(['スタイル別','券種別','本命信頼度別','波乱度別','信頼度 × 波乱度','本線のみ / 本線＋押さえ'],k=>fold(k,rows(summaries[k]||{成績:null}))))
 }
 function research(){
 const a=analysis[scope]

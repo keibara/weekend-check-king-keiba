@@ -100,11 +100,20 @@ dialog:focus{outline:none}
 .betrow>.blines{font-weight:900;line-height:1.55;text-align:left;min-width:0}
 .betrow>.blines>div{overflow-wrap:break-word}
 @media(max-width:360px){.betrow{grid-template-columns:76px minmax(0,1fr);gap:8px;font-size:14px}}
-/* 買い目表記: 券種見出し＋丸数字（例 馬連／①-②③⑤、三連複／①-②12-13） */
-.betitem{padding:2px 0 6px}.betitem+.betitem{border-top:1px dashed var(--line)}
-.bettype{font-size:12px;font-weight:700;color:var(--ink2);letter-spacing:.08em;line-height:1.4}
+/* 買い目表記: IPAT風（券種＋買い方見出し／軸・相手ラベル行／枠色チップ／右に点数）＋丸数字併記 */
+.betitem{padding:4px 0 8px}.betitem+.betitem{border-top:1px dashed var(--line)}
+.bethead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.bettype{font-size:15px;font-weight:900;line-height:1.4}
+.betmethod{font-weight:700;color:var(--ink2)}
+.betcount{flex:none;font-size:13px;font-weight:700;color:var(--ink2)}
+.betgrow{display:flex;align-items:center;gap:8px;margin-top:5px;min-width:0}
+.betglabel{flex:none;width:44px;padding:3px 0;background:#4b5563;color:#fff;font-size:12px;font-weight:700;text-align:center;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%)}
+.betchips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.betchip{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--chip);font-size:15px;font-weight:900;line-height:1}
+.betodds{margin-top:5px;font-size:13px;font-weight:700;color:var(--ink2)}
 .betline{font-size:19px;font-weight:900;letter-spacing:.04em;line-height:1.45;overflow-wrap:break-word}
-.betsub{font-size:12px;font-weight:700;color:var(--ink2);line-height:1.4}
+.betsub{margin-top:4px;font-size:12px;font-weight:700;color:var(--ink2);line-height:1.4;overflow-wrap:break-word}
+@media(max-width:360px){.betglabel{width:40px}.betchip{min-width:26px;height:26px;font-size:14px}}
 details:last-child>summary{border:0}
 @media(max-width:560px){
  main,header>div{padding-left:12px;padding-right:12px}
