@@ -36,9 +36,12 @@ function compare(k,d){return(a,b)=>{
 let x=k<0?a.no:score(a.scores[k]),y=k<0?b.no:score(b.scores[k])
 return (x==null||y==null?Number(x==null)-Number(y==null):d*(x-y))||a.no-b.no
 }}
-/* ランク色はデータ側に等級がある場合のみ使う。既存サイトの閾値はクラス基準との差に対する
-   区分別しきい値（ABTH2）で、基準値・区分のない仮データの絶対値には当てない */
-const rankOf=(x,r)=>{const g=(x&&typeof x==='object'&&(x.rank||x.grade))||r;return /^[SABCD]$/.test(g||'')?g:''}
+/* ランク色: データ側に等級（rank/grade等）があればそちらを優先する。
+   等級がない場合は仮データ用暫定閾値で色付けする（表示のみ・採点には影響しない）。
+   暫定閾値は仮データ分布（能力68〜82・総合力72〜85）から S>=82 / A78-81 / B74-77 / C70-73 / D<=69。
+   実データ接続時は等級優先へ移行し、この暫定閾値は使わない */
+const provRank=v=>v==null?'':v>=82?'S':v>=78?'A':v>=74?'B':v>=70?'C':'D'
+const rankOf=(x,r)=>{const g=(x&&typeof x==='object'&&(x.rank||x.grade))||r;return /^[SABCD]$/.test(g||'')?g:provRank(score(x))}
 /* 条件・回顧・市場: プラス緑・マイナス赤・0灰、表記は +1 / -2 / 0、欠測は ― */
 const signed=x=>{const v=score(x);return v==null?'<span class=miss>―</span>':'<span class='+(v>0?'pos':v<0?'neg':'zero')+'>'+(v>0?'+':'')+v+'</span>'}
 function sortRows(i,k,d){
