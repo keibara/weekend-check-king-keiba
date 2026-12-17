@@ -10,15 +10,24 @@ const status=r=>'<div class=stats><span>本命信頼度 '+stars(r.trust,'gold')+
 function listing(r,i){
 return '<details ontoggle="expand(this,'+i+')"><summary class=head><div class=flex><b class=num>'+r.no+'R</b><strong>'+r.name+'</strong><time>'+r.time+'</time></div><div class=sub><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+r.track+'</b>　'+r.horses.length+'頭　結果 '+(results[r.id]?'済':'未')+'　回顧 '+(currentReviews[r.id]?'済':'未')+'</div>'+status(r)+'</summary><div></div></details>'
 }
-const box=h=>'<span class=box style="background:'+['white','#283138','#d83946','#3060c7','#ffd846','#168457','#ff9537','#ffa4cc'][h.frame-1]+';color:'+([2,3,4,6].includes(h.frame)?'white':'black')+'">'+h.no+'</span>'
+const box=h=>'<span class=box style="background:'+['#ffffff','#1f2937','#dc2626','#1d4ed8','#facc15','#16a34a','#f97316','#f9a8d4'][h.frame-1]+';color:'+([2,3,4,6,7].includes(h.frame)?'#fff':'#111827')+'">'+h.no+'</span>'
 let races
 function expand(el,i){
 if(!el.open||!el.isConnected)return
 race=i; if(el.lastElementChild.childElementCount)return
 const r=races[i], group=n=>join(r.horses.filter(h=>h.style===n),h=>'<button aria-label="'+h.name+' 詳細" onclick="horse('+i+','+h.no+')">'+box(h)+'</button>')
-el.lastElementChild.innerHTML='<h3>出馬表</h3><div id="list'+i+'"></div>'+fold('展開予測・脚質配置図','<p>'+join(r.pace,(x,j)=>'SMH'[j]+'　'+(x??'―')+'　　')+'</p><div class=map>'+join(styles,(s,j)=>'<div style="border-top:4px solid '+colors[j]+'">'+s+'<br>'+r.horses.filter(h=>h.style===j).length+'頭'+group(j)+'</div>')+'</div>不明 '+group(null))+fold('買い目（仮データ）',join(plans,(p,j)=>row(p,r.bets[j].map(b=>b.role+' '+b.type+' '+b.line+' / '+b.count+'点').join(' / ')||'未設定'))+'<button onclick="choose('+i+');tabTo(2)">買い目・結果を開く</button>')
+el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><button class=printbtn onclick="printRace('+i+')">印刷</button></div><div id="list'+i+'"></div>'+fold('展開予測・脚質配置図','<p>'+join(r.pace,(x,j)=>'SMH'[j]+'　'+(x??'―')+'　　')+'</p><div class=map>'+join(styles,(s,j)=>'<div style="border-top:4px solid '+colors[j]+'">'+s+'<br>'+r.horses.filter(h=>h.style===j).length+'頭'+group(j)+'</div>')+'</div>不明 '+group(null))+fold('買い目（仮データ）',join(plans,(p,j)=>row(p,r.bets[j].map(b=>b.role+' '+b.type+' '+b.line+' / '+b.count+'点').join(' / ')||'未設定'))+'<button onclick="choose('+i+');tabTo(2)">買い目・結果を開く</button>')
 sortRows(i,-1,1)
 }
+function printRace(i){
+const r=races[i];let area=$('#print-area')
+if(!area){area=document.createElement('div');area.id='print-area';document.body.append(area)}
+const clone=$('#list'+i).cloneNode(true)
+clone.querySelectorAll('button').forEach(b=>{const d=document.createElement(b.className==='horse'?'div':'span');d.className=b.className;d.innerHTML=b.innerHTML;b.replaceWith(d)})
+area.innerHTML='<div class=print-head><span class=print-guide>出馬表（全頭）の印刷プレビューです。「印刷・PDF保存」からこの表だけを印刷できます。</span><button class=printbtn onclick="window.print()">印刷・PDF保存</button><button class=printbtn onclick="closePrint()">閉じる</button></div><div class=print-body><div class=print-title>'+r.venue+' '+r.no+'R '+r.name+'　'+r.time+'　'+r.track+'　'+r.horses.length+'頭</div><div class=print-sub>週末チェック きんぐ競馬（試験版）／仮データ表示例・実際の予想には使用できません</div>'+clone.innerHTML+'</div>'
+area.classList.add('show');area.scrollTop=0;document.body.style.overflow='hidden'
+}
+function closePrint(){const a=$('#print-area');if(a){a.classList.remove('show');a.innerHTML=''}document.body.style.overflow=''}
 function score(x){
  if(Number.isFinite(x))return x
  return ['確定値','暫定値'].includes(x?.state)&&Number.isFinite(x.value)?x.value:null
@@ -29,7 +38,7 @@ return (x==null||y==null?Number(x==null)-Number(y==null):d*(x-y))||a.no-b.no
 }}
 function sortRows(i,k,d){
 const label=(x,j)=>'<button class="'+(j===k?'on':'')+'" onclick="sortRows('+i+','+j+','+(j===k?-d:-1)+')">'+x+(j===k?(d===1?'↑':'↓'):'')+'</button>'
-$('#list'+i).innerHTML='<div class=sort>'+label('馬番',-1)+'<small>脚質</small>'+join(heads,label)+'印</div>'+join([...races[i].horses].sort(compare(k,d)),h=>'<button class=horse onclick="horse('+i+','+h.no+')">'+box(h)+'<strong>'+h.name+'　<small>'+h.weight+' '+h.rider+'</small></strong><em>'+(score(h.scores[4])??'―')+'</em><i>'+h.mark+'</i><small>'+h.runs.filter(t=>reviews[t.runId]).length+'/3</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span>'+join(h.scores.slice(0,4),x=>'<span>'+(score(x)??'―')+'</span>')+'</button>')
+$('#list'+i).innerHTML='<div class=sort>'+label('馬番',-1)+'<small>脚質</small>'+join(heads,label)+'印</div>'+join([...races[i].horses].sort(compare(k,d)),h=>'<button class=horse onclick="horse('+i+','+h.no+')">'+box(h)+'<strong>'+h.name+'　<small>'+h.weight+' '+h.rider+'</small></strong><em>'+(score(h.scores[4])??'―')+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small>'+h.runs.filter(t=>reviews[t.runId]).length+'/3</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span>'+join(h.scores.slice(0,4),x=>'<span>'+(score(x)??'―')+'</span>')+'</button>')
 }
 function horse(i,n){
 const r=races[i],h=r.horses.find(t=>t.no===n),dlg=$('dialog')
@@ -52,7 +61,9 @@ function courses(){
 if(!loaded){loaded=true;const script=document.createElement('script');script.src='courses.js';script.onload=()=>{if(page===4)draw()};script.onerror=()=>{$('main').textContent='コース資料を開けません。ファイル一式を展開してください。'};document.head.append(script);return '読込中'}
 if(typeof archive==='undefined')return '読込中'
 const c=archive.courses[ci],s=c.stats
-return select(archive.courses.map(t=>t.course),ci,'course')+card(c.course,[c.direction,c.turn,'直線 '+(c.straight??'―')+'m','坂 '+val(c.hill)].join('　')+'<p>'+c.text+'</p>')+card('掲載成績 · 参考値',s?.groups?'<small>'+s.note+'</small>'+join([{title:'脚質別',rows:s.styles},...s.groups],g=>fold(g.title,join(g.rows,t=>row(t.name,t.missing||[t.starts+'走','勝 '+(t.win??'―')+'%','複 '+(t.place??'―')+'%'].join('　')))))+'<p>'+s.source+'</p>':val(s?.status)) +archive.source
+const feat=(c.straight==null||c.elevDiff==null)?'<p class=course-straight-note>直線コース</p>':'<div class=course-nums><div class=course-num><span class=course-num-l>最後の直線</span><span class=course-num-v>'+c.straight+'<span class=course-num-u>m</span></span></div><div class=course-num><span class=course-num-l>高低差</span><span class=course-num-v>'+c.elevDiff+'<span class=course-num-u>m</span></span></div></div>'
+const kw=c.keywords?'<div class=course-kwchips>'+String(c.keywords).split('・').map(k=>'<span class=ckw>'+k.trim()+'</span>').join('')+'</div>':''
+return select(archive.courses.map(t=>t.course),ci,'course')+'<p class=course-count>全'+archive.courses.length+'コース</p>'+card(c.course,'<div class=course-sub>'+[c.venue,c.surface+c.distance+'m',c.direction+'回り',c.turn,'坂 '+val(c.hill)].join('　')+'</div><h4 class=course-sec-h>コースの特徴</h4>'+feat+(kw?'<h4 class=course-sec-h>攻略ポイント</h4>'+kw:'')+'<p class=course-text>'+c.text+'</p>')+card('掲載成績 · 参考値',s?.groups?'<small>'+s.note+'</small>'+join([{title:'脚質別',rows:s.styles},...s.groups],g=>fold(g.title,join(g.rows,t=>row(t.name,t.missing||[t.starts+'走','勝 '+(t.win??'―')+'%','複 '+(t.place??'―')+'%'].join('　')))))+'<p>'+s.source+'</p>':val(s?.status)) +archive.source
 }
 function draw(){
 races=pre.filter(r=>r.venue===meetings[v].venue)
