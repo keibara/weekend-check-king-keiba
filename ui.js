@@ -1,10 +1,10 @@
 const $=s=>document.querySelector(s), tabs=['開催情報','レース','買い目・結果','分析','コース解説'],heads=['能力','条件','回顧','市場','総合力'],colors=['#dc583c','#dfac32','#259983','#367ec8','#8563bd']
-let page=1,v=0,race=0,plan=1,scope=0,ci=0,loaded
+let page=1,v=0,race=0,plan=1,scope=0,ci=0,loaded,cv='東京',cs='all'
 const join=(a,f)=>a.map(f).join(''), val=x=>x==null?'未取得':typeof x!=='object'?x:x.state==='確定値'?x.value:x.state==='暫定値'?'暫定 '+x.value:x.state,row=(k,x)=>'<div class=row><span>'+k+'</span><b>'+val(x)+'</b></div>',rows=o=>join(Object.entries(o),([k,x])=>row(k,x)),fold=(k,x)=>'<details><summary>'+k+'</summary>'+x+'</details>',card=(k,x)=>'<section><h3>'+k+'</h3>'+x+'</section>'
 const buttons=(a,n,fn)=>join(a,(x,i)=>'<button class="'+(i===n?'on':'')+'" aria-pressed="'+(i===n)+'" onclick="'+fn+'('+i+')">'+x+'</button>')
 const pick=(...args)=>'<div class=pick>'+buttons(...args)+'</div>'
 const select=(a,n,fn)=>'<select aria-label="表示対象" onchange="'+fn+'(this.selectedIndex)">'+join(a,(x,i)=>'<option '+(i===n?'selected':'')+'>'+x+'</option>')+'</select>'
-const venue=i=>{v=i;race=0;draw()},tabTo=i=>{page=i;draw()},choose=i=>{race=i;draw()},changePlan=i=>{plan=i;draw()},changeScope=i=>{scope=i;draw()},course=i=>{ci=i;draw()}
+const venue=i=>{v=i;race=0;draw()},tabTo=i=>{page=i;draw()},choose=i=>{race=i;draw()},changePlan=i=>{plan=i;draw()},changeScope=i=>{scope=i;draw()},course=i=>{ci=i;draw()},cvenue=x=>{cv=x;draw()},csurf=x=>{cs=x;draw()}
 const stars=(n,c)=>n==null?'<span class=off>―</span>':'<b class='+c+' aria-label="'+n+' / 5">'+'★'.repeat(n)+'☆'.repeat(5-n)+'</b>'
 const status=r=>'<div class=stats><span>本命信頼度 '+stars(r.trust,'gold')+'</span><span>波乱度 '+stars(r.upset,'red')+'</span><span>前走回顧 '+r.horses.filter(h=>reviews[h.runs[0]?.runId]).length+'/'+r.horses.length+'</span></div>'
 function listing(r,i){
@@ -50,7 +50,7 @@ $('#list'+i).innerHTML='<div class=table><div class=sort>'+label('馬番',-1)+'<
 }
 function horse(i,n){
 const r=races[i],h=r.horses.find(t=>t.no===n),dlg=$('dialog')
-dlg.innerHTML='<div class=flex>'+box(h)+'<h2>'+h.name+'</h2><button onclick="this.closest(\'dialog\').close()">閉じる ×</button></div>'+h.weight+'kg　'+h.rider+'　総合力 '+(score(h.scores[4])??'―')+'　'+h.mark+(r.pros?.startsWith(h.no+'番')?row('好材料（表示例）',r.pros):'')+(r.cons?.startsWith(h.no+'番')?row('懸念材料（表示例）',r.cons):'')+'<p>'+join(styles,(s,j)=>s+' '+(h.dist?h.dist[j]+'%':'―')+'　')+'</p><h3>直近3走と回顧</h3>'+join(h.runs,t=>{
+dlg.innerHTML='<div class=flex>'+box(h)+'<h2>'+h.name+'</h2><button onclick="this.closest(\'dialog\').close()">閉じる ×</button></div>'+h.rider+'　'+h.weight+'kg'+'　総合力 '+(score(h.scores[4])??'―')+'　'+h.mark+(r.pros?.startsWith(h.no+'番')?row('好材料（表示例）',r.pros):'')+(r.cons?.startsWith(h.no+'番')?row('懸念材料（表示例）',r.cons):'')+'<p>'+join(styles,(s,j)=>s+' '+(h.dist?h.dist[j]+'%':'―')+'　')+'</p><h3>直近3走と回顧</h3>'+join(h.runs,t=>{
 const a=reviews[t.runId]
 return '<div class=run><b>'+t.date+'m　'+t.クラス+'　'+t.着順+'着</b><br>'+t.人気+'人気　着差 '+t.着差+'　上がり '+t.上がり+'　通過 '+t.通過+'<br>指数 '+t.能力指数+'　レベル '+t.レースレベル+'<p>回顧 '+(a?a.grade+'　'+a.note+'<br>次走注目　'+a.next:'未取得')+'</p></div>'
 })+join(h.basis,(b,j)=>fold(heads[j]+'　'+val(h.scores[j]??'未判定'),b))+fold('監査情報',rows({レース:r.id,馬:h.horseId,取得:r.at,版:r.version,出典:r.source,過去走:h.runs.map(t=>t.runId).join(' / ')}))
@@ -65,13 +65,87 @@ function research(){
 const a=analysis[scope]
 return pick(['探索研究','正式な独立検証'],scope,'changeScope')+card(scope?'正式検証対象外 · 仮データ':'探索研究',metrics('対象レース数 対象頭数 勝率 複勝率 回収率',a)+join(['総合力順位別','能力評価別','条件評価別','回顧評価別','市場評価別','本命信頼度の精度','波乱度の精度','予想印別','評価方式・バージョン別比較'],k=>fold(k,metrics('対象レース数 対象頭数 勝率 複勝率 回収率',a[k]))))
 }
+/* コース解説: 既存サイトのコース解説タブ構成を再現（競馬場チップ＋芝/ダート切替＋件数＋一覧＋解説展開）。
+   データは courses.js（既存公開資料）のみ。コース図は素材がないためデータ項目に基づく自作模式図SVG */
+const VENUE_MAJOR=['東京','中山','中京','京都','阪神'],VENUE_LOCAL=['札幌','函館','福島','新潟','小倉']
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+function subLine(c){
+ const parts=[]
+ if(c.band==='直線'||c.turn==='直線')parts.push('直線コース')
+ else if(c.direction)parts.push(c.direction+'回り')
+ if(c.surface&&c.distance!=null)parts.push(c.surface+c.distance+'m')
+ if(c.band&&c.band!=='直線')parts.push('直線バンド'+c.band)
+ if(c.turn==='内')parts.push('内回り')
+ else if(c.turn==='外')parts.push('外回り')
+ else if(c.turn==='外→内')parts.push('外→内回り')
+ return parts.join('・')
+}
+function courseMap(venue,all){
+ const cs=all.filter(c=>c.venue===venue),dir=cs[0]?.direction||'',hill=cs[0]?.hill||''
+ const turns=[...new Set(cs.map(c=>c.turn))],hasInOut=turns.includes('内')&&turns.includes('外')
+ const turfStraight=cs.filter(c=>c.surface==='芝'&&c.straight).map(c=>c.straight)
+ const straight=turfStraight.length?Math.max(...turfStraight):null
+ const hasDirt=cs.some(c=>c.surface==='ダート'),hasStraightCourse=turns.includes('直線')
+ /* 模式図: 芝=外側の緑、ダート=内側の茶。内/外回りがある場は芝を2重に描く。矢印は回り方向（左回り=反時計回り） */
+ const oval=(rx,ry,color,w,dash)=>'<ellipse cx="160" cy="78" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="'+color+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="5 4"':'')+'/>'
+ const arrow=dir==='左'
+  ?'<path d="M196 22 L172 14 L180 34 Z" fill="#1f4fc4"/>'
+  :'<path d="M124 22 L148 14 L140 34 Z" fill="#1f4fc4"/>'
+ return '<figure class=course-map><svg viewBox="0 0 320 170" role="img" aria-label="'+venue+'競馬場 コース模式図（'+dir+'回り）">'
+  +(hasInOut?oval(138,58,'#16a34a',9)+oval(122,46,'#4ade80',7):oval(132,54,'#16a34a',11))
+  +(hasDirt?oval(hasInOut?104:112,hasInOut?34:38,'#b45309',8):'')
+  +(hasStraightCourse?'<line x1="30" y1="152" x2="290" y2="152" stroke="#16a34a" stroke-width="7"/><text x="160" y="166" text-anchor="middle" class=cm-t>芝直線コースあり</text>':'')
+  +arrow
+  +'<line x1="205" y1="'+(hasInOut?128:124)+'" x2="205" y2="'+(hasInOut?146:142)+'" stroke="#dc2626" stroke-width="3"/><text x="212" y="'+(hasInOut?142:138)+'" class=cm-g>ゴール</text>'
+  +'<text x="160" y="74" text-anchor="middle" class=cm-v>'+venue+'</text>'
+  +'<text x="160" y="92" text-anchor="middle" class=cm-t>'+dir+'回り'+(straight?'・最後の直線 最大'+straight+'m':'')+'</text>'
+  +'<text x="160" y="106" text-anchor="middle" class=cm-t>坂 '+esc(hill)+(hasInOut?'・内回り/外回り':'')+'</text>'
+  +'<text x="26" y="30" class=cm-l fill="#16a34a">芝</text>'
+  +(hasDirt?'<text x="26" y="48" class=cm-l fill="#b45309">ダート</text>':'')
+  +'</svg><figcaption>'+venue+'競馬場 コース模式図（形状は模式・直線長/回り/坂はコース資料の値）</figcaption></figure>'
+}
+function statsTable(title,rows){
+ let h='<table class=cstats-table><tr><th>'+esc(title)+'</th><th>勝率</th><th>複勝率</th><th>出走</th></tr>'
+ ;(rows||[]).forEach(r=>{
+  if(r.missing)h+='<tr><td>'+esc(r.name)+'</td><td colspan="3">'+esc(r.missing)+'</td></tr>'
+  else if(!r.starts)h+='<tr><td>'+esc(r.name)+'</td><td colspan="3">実績なし</td></tr>'
+  else h+='<tr><td>'+esc(r.name)+(r.starts<20?'<span class=cstats-few>少数</span>':'')+'</td><td>'+esc(r.win)+'%</td><td>'+esc(r.place)+'%</td><td>'+esc(r.starts)+'</td></tr>'
+ })
+ return h+'</table>'
+}
+function statsHtml(c){
+ if(!c.stats)return ''
+ const st=c.stats
+ if(st.status)return '<p class=cstats-note>過去3年の成績：'+esc(st.status)+'</p>'
+ let h='<h4 class=course-sec-h>過去3年の成績</h4><p class=cstats-note>'+esc(st.note)+'</p>'+statsTable('脚質',st.styles)
+ ;(st.groups||[]).forEach(g=>{h+=fold(g.label,statsTable(g.title,g.rows))})
+ if(st.source)h+='<p class=cstats-src>'+esc(st.source)+'</p>'
+ return h
+}
+function toggleCourse(btn){
+ const body=btn.parentNode.querySelector('.course-body'),open=body.hidden
+ body.hidden=!open;btn.setAttribute('aria-expanded',open)
+ btn.querySelector('.course-toggle').textContent=open?'閉じる －':'解説 ＋'
+}
 function courses(){
 if(!loaded){loaded=true;const script=document.createElement('script');script.src='courses.js';script.onload=()=>{if(page===4)draw()};script.onerror=()=>{$('main').textContent='コース資料を開けません。ファイル一式を展開してください。'};document.head.append(script);return '読込中'}
 if(typeof archive==='undefined')return '読込中'
-const c=archive.courses[ci],s=c.stats
-const feat=(c.straight==null||c.elevDiff==null)?'<p class=course-straight-note>直線コース</p>':'<div class=course-nums><div class=course-num><span class=course-num-l>最後の直線</span><span class=course-num-v>'+c.straight+'<span class=course-num-u>m</span></span></div><div class=course-num><span class=course-num-l>高低差</span><span class=course-num-v>'+c.elevDiff+'<span class=course-num-u>m</span></span></div></div>'
-const kw=c.keywords?'<div class=course-kwchips>'+String(c.keywords).split('・').map(k=>'<span class=ckw>'+k.trim()+'</span>').join('')+'</div>':''
-return select(archive.courses.map(t=>t.course),ci,'course')+'<p class=course-count>全'+archive.courses.length+'コース</p>'+card(c.course,'<div class=course-sub>'+[c.venue,c.surface+c.distance+'m',c.direction+'回り',c.turn,'坂 '+val(c.hill)].join('　')+'</div><h4 class=course-sec-h>コースの特徴</h4>'+feat+(kw?'<h4 class=course-sec-h>攻略ポイント</h4>'+kw:'')+'<p class=course-text>'+c.text+'</p>')+card('掲載成績 · 参考値',s?.groups?'<small>'+s.note+'</small>'+join([{title:'脚質別',rows:s.styles},...s.groups],g=>fold(g.title,join(g.rows,t=>row(t.name,t.missing||[t.starts+'走','勝 '+(t.win??'―')+'%','複 '+(t.place??'―')+'%'].join('　')))))+'<p>'+s.source+'</p>':val(s?.status)) +archive.source
+const all=archive.courses
+const fbtn=(label,on,fn)=>'<button class=fbtn type=button aria-pressed="'+on+'" onclick="'+fn+'">'+label+'</button>'
+let html='<p class=course-src>出典: 馬券EVラボ 全133コース統合マスター v1（地形数値はJRA公式）。解説はコース形状に基づく観察点で、実測統計ではありません</p>'
+html+='<div class=cvenue-rows role=group aria-label="競馬場で絞り込み"><div class=cvenue-row>'+join(VENUE_MAJOR,x=>fbtn(x,cv===x,"cvenue('"+x+"')"))+'</div><div class=cvenue-row>'+join(VENUE_LOCAL,x=>fbtn(x,cv===x,"cvenue('"+x+"')"))+'</div></div>'
+html+='<div class=filters role=group aria-label="芝とダートの切り替え">'+fbtn('芝・ダート',cs==='all',"csurf('all')")+fbtn('芝',cs==='芝',"csurf('芝')")+fbtn('ダート',cs==='ダート',"csurf('ダート')")+'</div>'
+const shown=all.filter(c=>c.venue===cv&&(cs==='all'||c.surface===cs))
+ .sort((a,b)=>a.surface!==b.surface?(a.surface==='芝'?-1:1):a.distance-b.distance)
+html+='<p class=course-count>'+shown.length+'コース表示（全'+all.length+'コース）</p>'
+html+='<div class=course-group><h3>'+esc(cv)+'</h3>'+courseMap(cv,all)
+html+=join(shown,c=>{
+ const feat=(c.straight==null||c.elevDiff==null)?'<p class=course-straight-note>直線コース</p>':'<div class=course-nums><div class=course-num><span class=course-num-l>最後の直線</span><span class=course-num-v>'+esc(c.straight)+'<span class=course-num-u>m</span></span></div><div class=course-num><span class=course-num-l>高低差</span><span class=course-num-v>'+esc(c.elevDiff)+'<span class=course-num-u>m</span></span></div></div>'
+ const kw=c.keywords?'<div class=course-kwchips>'+String(c.keywords).split('・').map(k=>'<span class=ckw>'+esc(k.trim())+'</span>').join('')+'</div>':''
+ return '<div class=course-row><button class=course-head type=button aria-expanded="false" onclick="toggleCourse(this)"><span class=course-main><span class=course-name>'+esc(c.course)+'</span><span class=course-sub>'+esc(subLine(c))+'</span></span><span class=course-toggle>解説 ＋</span></button>'
+ +'<div class=course-body hidden><h4 class=course-sec-h>コースの特徴</h4>'+feat+(kw?'<h4 class=course-sec-h>攻略ポイント</h4>'+kw:'')+'<p class=course-text>'+esc(c.text)+'</p>'+statsHtml(c)+'</div></div>'
+})
+return html+'</div>'
 }
 function draw(){
 races=pre.filter(r=>r.venue===meetings[v].venue)

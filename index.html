@@ -127,6 +127,39 @@ details:last-child>summary{border:0}
 .course-kwchips{display:flex;flex-wrap:wrap;gap:6px}
 .ckw{background:var(--blue-bg);color:var(--nk);border:1px solid #bfdbfe;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:700}
 .course-text{margin:10px 0 0;font-size:13.5px;line-height:1.75;color:var(--ink)}
+
+/* コース解説: 既存サイトのコース解説タブ構成（チップ絞り込み＋一覧＋解説展開） */
+.course-src{font-size:12px;color:var(--ink2);line-height:1.6;margin:8px 0 12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.fbtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 16px;font-size:13.5px;font-weight:700;min-height:40px}
+.fbtn:hover{border-color:var(--blue);color:var(--blue)}
+.fbtn[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.cvenue-rows{margin:0 0 2px}
+.cvenue-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.cvenue-row:last-child{margin-bottom:0}
+.course-group{margin:0 0 18px}
+.course-group>h3{font-size:15px;font-weight:900;color:var(--nk);margin:0 0 6px;padding-bottom:4px;border-bottom:2px solid var(--nk)}
+.course-row{border-bottom:1px solid var(--line)}
+.course-head{width:100%;text-align:left;padding:9px 2px;display:flex;align-items:center;gap:8px;min-height:44px;background:none}
+.course-main{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.course-name{font-size:15px;font-weight:900;color:var(--ink);line-height:1.4}
+.course-toggle{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--blue);border:1px solid var(--blue);border-radius:999px;padding:2px 10px;white-space:nowrap;background:#fff;line-height:1.5}
+.course-body{padding:4px 2px 14px}
+.cstats-note{font-size:11.5px;color:var(--ink2);line-height:1.6;margin:0 0 8px}
+.cstats-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
+.cstats-table th{color:var(--ink2);font-weight:700;text-align:right;padding:4px;border-bottom:1px solid var(--line)}
+.cstats-table th:first-child{text-align:left;width:46%}
+.cstats-table td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cstats-table td:first-child{text-align:left;font-weight:700;white-space:normal;word-break:break-all;line-height:1.4}
+.cstats-few{display:inline-block;font-size:10.5px;font-weight:700;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:6px;white-space:nowrap;vertical-align:1px}
+.cstats-src{font-size:11px;color:var(--ink2);line-height:1.6;margin:10px 0 0}
+.course-map{margin:8px 0 4px;background:var(--sub);border:1px solid var(--line);border-radius:6px;padding:8px 10px 4px}
+.course-map svg{width:100%;height:auto;display:block}
+.course-map figcaption{font-size:11px;color:var(--ink2);text-align:center;padding:2px 0 4px}
+.cm-v{font-size:17px;font-weight:900;fill:var(--ink)}
+.cm-t{font-size:11px;font-weight:700;fill:var(--ink2)}
+.cm-l{font-size:11px;font-weight:900}
+.cm-g{font-size:11px;font-weight:900;fill:#dc2626}
 @media print{
  @page{margin:10mm}
  body{background:#fff}
