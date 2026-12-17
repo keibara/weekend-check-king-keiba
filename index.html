@@ -57,10 +57,10 @@ details[open]>.head time:after{content:" −"}
 .horse>*{border-left:1px solid #e6e9ec}
 .horse>.box,.horse>small{border-left:0}
 .horse>.box{width:100%;height:100%;min-height:36px;border:0;border-radius:0}
-.horse strong{grid-column:2/5;display:flex;align-items:center;text-align:left;font-size:15px;font-weight:900;line-height:1.35;padding:5px 8px 1px;min-width:0}
+.horse strong{grid-column:2/7;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-size:15px;font-weight:900;line-height:1.35;padding:5px 8px 1px;min-width:0}
 .horse .hname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-/* 騎手・斤量セル: 回顧＋市場の列幅（縦罫線を下の列とそろえる）。表示順は騎手→斤量 */
-.horse>span.wj{grid-column:5/7;grid-row:1;display:flex;align-items:center;justify-content:center;gap:5px;border-top:0;background:#fbfcfe;color:#475569;font-size:13px;padding:5px 4px 1px;min-width:0}
+/* 騎手・斤量: セルにせず馬名エリアの中で右揃え（縦罫線・背景なし）。表示順は騎手→斤量、馬名側を省略して右端に残す */
+.horse .wj{display:flex;align-items:center;gap:5px;color:#475569;font-size:13px;font-weight:700;flex:none;max-width:45%}
 .horse .wj .rider{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .horse .wj b{color:var(--ink)}
 /* 条件・回顧・市場: プラス緑・マイナス赤・0灰（既存サイト実測）、欠測は薄灰で0と区別 */
