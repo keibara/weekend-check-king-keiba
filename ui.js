@@ -3,7 +3,22 @@ let page=1,v=0,race=0,plan=1,scope=0,ci=0,loaded,cv='東京',cs='all',query='',c
 const toggleSearch=()=>{const r=$('#searchRow'),open=r.classList.toggle('open');$('#searchBtn').setAttribute('aria-expanded',open);if(open)$('#searchInput').focus();else if(query){query='';$('#searchInput').value='';draw()}}
 const setQuery=q=>{query=q.trim();if(page!==1)page=1;draw()}
 const join=(a,f)=>a.map(f).join(''), val=x=>x==null||x===''||['未取得','未判定','未接続','未設定'].includes(x)?'―':typeof x!=='object'?x:x.state==='確定値'?x.value:x.state==='暫定値'?'暫定 '+x.value:'―',row=(k,x)=>'<div class=row><span>'+k+'</span><b>'+val(x)+'</b></div>',rows=o=>join(Object.entries(o),([k,x])=>row(k,x)),fold=(k,x)=>'<details><summary>'+k+'</summary>'+x+'</details>',card=(k,x)=>'<section><h3>'+k+'</h3>'+x+'</section>'
-const betRow=(label,bets,fmt)=>'<div class=betrow><span class=blabel>'+label+'</span><div class=blines>'+(bets.length?join(bets,b=>'<div>'+fmt(b)+'</div>'):'<div>―</div>')+'</div></div>'
+/* 買い目変換表示器（たかし指定）: 券種を見出しに、馬番は丸数字（10以上はそのまま数字）。
+   軸-相手をハイフンで分け、相手は続けて並べる。例: 馬連／①-②③⑤、三連複／①-②12-13。
+   構造化データ（axis/opponents/groups）があれば優先し、なければ line 文字列を解釈する。捏造しない。 */
+const circled=n=>n>=1&&n<=9?'①②③④⑤⑥⑦⑧⑨'[n-1]:String(n)
+const betGroups=b=>{
+ if(Array.isArray(b.groups)&&b.groups.length)return b.groups.map(g=>[].concat(g).map(Number).filter(Number.isFinite))
+ if(b.axis!=null||Array.isArray(b.opponents))return [[].concat(b.axis??[]),[].concat(b.opponents??[])].filter(g=>g.length).map(g=>g.map(Number).filter(Number.isFinite))
+ return String(b.line??'').split(/[-–−―]/).map(g=>{
+  g=g.trim();if(!g)return[]
+  if(/[,、・\/\s]/.test(g))return (g.match(/\d+/g)||[]).map(Number)
+  const n=Number(g);if(!Number.isFinite(n))return[]
+  return n>18&&g.length>1?[...g].map(Number):[n]
+ }).filter(g=>g.length)}
+const betLine=b=>{const g=betGroups(b);return g.length?g.map(x=>x.map(circled).join('')).join('-'):'―'}
+const betItem=(b,extra)=>'<div class=betitem><div class=bettype>'+esc(b.type||'―')+'</div><div class=betline>'+betLine(b)+'</div><div class=betsub>'+[b.role,b.count!=null?b.count+'点':null,extra].filter(Boolean).join('　')+'</div></div>'
+const betRow=(label,bets,extra)=>'<div class=betrow><span class=blabel>'+label+'</span><div class=blines>'+(bets.length?join(bets,b=>betItem(b,extra?extra(b):null)):'<div>―</div>')+'</div></div>'
 const buttons=(a,n,fn)=>join(a,(x,i)=>'<button class="'+(i===n?'on':'')+'" aria-pressed="'+(i===n)+'" onclick="'+fn+'('+i+')">'+x+'</button>')
 const pick=(...args)=>'<div class=pick>'+buttons(...args)+'</div>'
 const select=(a,n,fn)=>'<select aria-label="表示対象" onchange="'+fn+'(this.selectedIndex)">'+join(a,(x,i)=>'<option '+(i===n?'selected':'')+'>'+x+'</option>')+'</select>'
@@ -39,7 +54,7 @@ function expand(el,i){
 if(!el.open||!el.isConnected)return
 race=i; if(el.lastElementChild.childElementCount)return
 const r=races[i], group=n=>join(r.horses.filter(h=>h.style===n),h=>'<button aria-label="'+h.name+' 詳細" onclick="horse('+i+','+h.no+')">'+box(h)+'</button>')
-el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝近3走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+fold('展開予測・脚質配置図','<p>'+join(r.pace,(x,j)=>'SMH'[j]+'　'+(x??'―')+'　　')+'</p><div class=map>'+join(styles,(s,j)=>'<div style="border-top:4px solid '+colors[j]+'">'+s+'<br>'+r.horses.filter(h=>h.style===j).length+'頭'+group(j)+'</div>')+'</div>不明 '+group(null))+fold('買い目（仮データ）',join(plans,(p,j)=>betRow(p,r.bets[j],b=>b.role+' '+b.type+' '+b.line+' / '+b.count+'点'))+'<button onclick="choose('+i+');tabTo(2)">買い目・結果を開く</button>')
+el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝近3走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+fold('展開予測・脚質配置図','<p>'+join(r.pace,(x,j)=>'SMH'[j]+'　'+(x??'―')+'　　')+'</p><div class=map>'+join(styles,(s,j)=>'<div style="border-top:4px solid '+colors[j]+'">'+s+'<br>'+r.horses.filter(h=>h.style===j).length+'頭'+group(j)+'</div>')+'</div>不明 '+group(null))+fold('買い目（仮データ）',join(plans,(p,j)=>betRow(p,r.bets[j]))+'<button onclick="choose('+i+');tabTo(2)">買い目・結果を開く</button>')
 sortRows(i,-1,1)
 }
 function printRace(i){
@@ -143,7 +158,7 @@ dlg.tabIndex=-1;dlg.showModal();dlg.scrollTop=0;dlg.focus({preventScroll:true})
 const metrics=(keys,data={})=>join(keys.split(' '),k=>row(k,data[k]))
 function bets(){
 const r=races[race],a=results[r.id],s=a?.settled?.[plan]
-return select(races.map(t=>t.no+'R '+t.name),race,'choose')+status(r)+card('買い目スタイル',pick(plans,plan,'changePlan')+row('暫定推奨',r.recommend??'―')+row('理由',r.reason??'―')+fold('4スタイルを比較',join(plans,(p,j)=>betRow(p,r.bets[j],b=>b.role+' '+b.type+' '+b.line+' / '+b.count+'点　仮想 '+b.yen+'円'))))+'<div class=grid>'+card('発走前 · '+plans[plan],join(['本線','押さえ'],role=>'<h3>'+role+'</h3>'+(join(r.bets[plan].filter(b=>b.role===role),b=>row(b.type+' '+b.line,b.count+'点　仮想 '+b.yen+'円'))||'―')))+card('確定結果',rows({着順:a?.order,的中判定:s?.[0],払戻金:s&&s[1]+'円',仮想収支:s&&s[2]+'円'}))+'</div>'+card('仮想成績',metrics('対象レース数 的中数 的中率 回収率 仮想購入総額 仮想払戻総額 累積仮想収支',summaries.total)+join(['スタイル別','券種別','本命信頼度別','波乱度別','信頼度 × 波乱度','本線のみ / 本線＋押さえ'],k=>fold(k,rows(summaries[k]||{成績:null}))))
+return select(races.map(t=>t.no+'R '+t.name),race,'choose')+status(r)+card('買い目スタイル',pick(plans,plan,'changePlan')+row('暫定推奨',r.recommend??'―')+row('理由',r.reason??'―')+fold('4スタイルを比較',join(plans,(p,j)=>betRow(p,r.bets[j],b=>'仮想 '+b.yen+'円'))))+'<div class=grid>'+card('発走前 · '+plans[plan],join(['本線','押さえ'],role=>'<h3>'+role+'</h3>'+(join(r.bets[plan].filter(b=>b.role===role),b=>betItem({...b,role:null},'仮想 '+b.yen+'円'))||'―')))+card('確定結果',rows({着順:a?.order,的中判定:s?.[0],払戻金:s&&s[1]+'円',仮想収支:s&&s[2]+'円'}))+'</div>'+card('仮想成績',metrics('対象レース数 的中数 的中率 回収率 仮想購入総額 仮想払戻総額 累積仮想収支',summaries.total)+join(['スタイル別','券種別','本命信頼度別','波乱度別','信頼度 × 波乱度','本線のみ / 本線＋押さえ'],k=>fold(k,rows(summaries[k]||{成績:null}))))
 }
 function research(){
 const a=analysis[scope]

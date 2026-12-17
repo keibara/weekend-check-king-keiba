@@ -100,6 +100,11 @@ dialog:focus{outline:none}
 .betrow>.blines{font-weight:900;line-height:1.55;text-align:left;min-width:0}
 .betrow>.blines>div{overflow-wrap:break-word}
 @media(max-width:360px){.betrow{grid-template-columns:76px minmax(0,1fr);gap:8px;font-size:14px}}
+/* 買い目表記: 券種見出し＋丸数字（例 馬連／①-②③⑤、三連複／①-②12-13） */
+.betitem{padding:2px 0 6px}.betitem+.betitem{border-top:1px dashed var(--line)}
+.bettype{font-size:12px;font-weight:700;color:var(--ink2);letter-spacing:.08em;line-height:1.4}
+.betline{font-size:19px;font-weight:900;letter-spacing:.04em;line-height:1.45;overflow-wrap:break-word}
+.betsub{font-size:12px;font-weight:700;color:var(--ink2);line-height:1.4}
 details:last-child>summary{border:0}
 @media(max-width:560px){
  main,header>div{padding-left:12px;padding-right:12px}
