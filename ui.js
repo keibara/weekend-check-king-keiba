@@ -49,12 +49,60 @@ function sortRows(i,k,d){
 const label=(x,j)=>'<button class="'+(j===k?'on':'')+'" onclick="sortRows('+i+','+j+','+(j===k?-d:-1)+')">'+x+(j===k?(d===1?'↑':'↓'):'')+'</button>'
 $('#list'+i).innerHTML='<div class=table><div class=sort>'+label('馬番',-1)+'<small>脚質</small>'+join(heads,label)+'<span>印</span></div>'+join([...races[i].horses].sort(compare(k,d)),h=>'<button class=horse onclick="horse('+i+','+h.no+')">'+box(h)+'<strong><span class=hname>'+h.name+'</span><span class=wj><span class=rider>'+h.rider+'</span><b>'+h.weight+'</b></span></strong><em class="rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)+'">'+(score(h.scores[4])??'―')+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small class=rev style="'+frameStyle(h)+'">'+h.runs.filter(t=>reviews[t.runId]).length+'/3</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span><span class="ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??'―')+'</span>'+join(h.scores.slice(1,4),signed)+'</button>')+'</div>'
 }
+/* 個別馬詳細: 読みやすさ重視・表形式・情報漏れなし。基本は成績（競馬新聞の戦績欄イメージ）。
+   欠測は「―」、未判定は「未判定」と区別し、データにない項目は推測で埋めず「―」で器だけ示す */
+const dtMiss='<span class=miss>―</span>'
+const dtVal=x=>x==null||x===''?'―':esc(x)
+const dtMark=h=>'<span class="dt-mark '+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+esc(h.mark||'―')+'</span>'
+/* 脚質バー: 既存サイト風の淡い地色＋濃い文字でバー内に「逃15」のように表示。0%はバーの下に小さく */
+const stylePale=[['#f3d9d3','#c2410c'],['#f7e8c8','#b45309'],['#d3ece8','#0f766e'],['#dbeafe','#1d4ed8'],['#ede9fe','#6d28d9']]
+function styleBar(h){
+if(!h.dist)return '<p class=dt-nodata>脚質データなし</p>'
+const zeros=styles.filter((s,j)=>!h.dist[j]).map(s=>s+' 0%').join('　')
+return '<div class=dt-stylebar role=img aria-label="脚質割合 '+join(styles,(s,j)=>s+(h.dist[j]??0)+'%　')+'">'
++join(h.dist,(x,j)=>x?'<span style="width:'+x+'%;background:'+stylePale[j][0]+';color:'+stylePale[j][1]+'" title="'+styles[j]+' '+x+'%">'+styles[j][0]+x+'</span>':'')
++'</div>'+(zeros?'<div class=dt-stylezero>'+zeros+'</div>':'')
+}
+function runBlock(t){
+const a=reviews[t.runId]
+const p=String(t.date||'').split(' ')
+const head=p.length>=3?p[0]+' '+p[1]+' '+p[2]:String(t.date||'―')
+const fin=t.着順
+const finHtml=fin==null?dtMiss:'<b class="dt-fin '+(fin===1?'f1':fin===2?'f2':fin===3?'f3':'')+'">'+fin+'</b><small>着</small>'
+const riderW=[t.騎手,t.斤量].filter(x=>x!=null&&x!=='').join(' ')
+const cells=[t.人気==null?'―':t.人気+'人気',dtVal(t.頭数),dtVal(t.着差),dtVal(t.タイム),dtVal(t.上がり),dtVal(t.通過),riderW?esc(riderW):'―']
+const grade=a?a.grade:'未回顧'
+const gradeCls=!a?'chip-none':String(grade).startsWith('暫定')?'chip-prov':'chip-done'
+return '<div class=dt-run><div class=dt-run-head><b>'+esc(head)+(t.クラス?'（'+esc(t.クラス)+'）':'')+(t.レース名?' '+esc(t.レース名):'')+'</b><span class=dt-finwrap>'+finHtml+'</span></div>'
++'<table class=dt-nums><tr>'+join(['人気','頭数','着差','タイム','上がり','通過','騎手・斤量'],x=>'<th>'+x+'</th>')+'</tr><tr>'+join(cells,x=>'<td>'+x+'</td>')+'</tr></table>'
++'<div class=dt-chips><span class="chip chip-idx">指数 '+dtVal(t.能力指数)+'</span><span class="chip chip-lv">レベル '+dtVal(t.レースレベル)+'</span>'
++(t.馬場?'<span class="chip chip-lv">馬場 '+esc(t.馬場)+'</span>':'')
++'<span class="chip '+gradeCls+'">回顧 '+esc(String(grade).replace(' ',''))+'</span></div>'
++(a?'<div class=dt-note>'+esc(a.note||'―')+(a.next?'　<span class=dt-next>→ 次走注目：'+esc(a.next)+'</span>':'')+'</div>':'')
++'</div>'
+}
 function horse(i,n){
 const r=races[i],h=r.horses.find(t=>t.no===n),dlg=$('dialog')
-dlg.innerHTML='<div class=flex>'+box(h)+'<h2>'+h.name+'</h2><button onclick="this.closest(\'dialog\').close()">閉じる ×</button></div>'+h.rider+'　'+h.weight+'kg'+'　総合力 '+(score(h.scores[4])??'―')+'　'+h.mark+(r.pros?.startsWith(h.no+'番')?row('好材料（表示例）',r.pros):'')+(r.cons?.startsWith(h.no+'番')?row('懸念材料（表示例）',r.cons):'')+'<p>'+join(styles,(s,j)=>s+' '+(h.dist?h.dist[j]+'%':'―')+'　')+'</p><h3>直近3走と回顧</h3>'+join(h.runs,t=>{
-const a=reviews[t.runId]
-return '<div class=run><b>'+t.date+'m　'+t.クラス+'　'+t.着順+'着</b><br>'+t.人気+'人気　着差 '+t.着差+'　上がり '+t.上がり+'　通過 '+t.通過+'<br>指数 '+t.能力指数+'　レベル '+t.レースレベル+'<p>回顧 '+(a?a.grade+'　'+a.note+'<br>次走注目　'+a.next:'未取得')+'</p></div>'
-})+join(h.basis,(b,j)=>fold(heads[j]+'　'+val(h.scores[j]??'未判定'),b))+fold('監査情報',rows({レース:r.id,馬:h.horseId,取得:r.at,版:r.version,出典:r.source,過去走:h.runs.map(t=>t.runId).join(' / ')}))
+const total=score(h.scores[4]),totalCls='rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)
+const pros=r.pros?.startsWith(h.no+'番')?r.pros:null,cons=r.cons?.startsWith(h.no+'番')?r.cons:null
+const reviewed=h.runs.filter(t=>reviews[t.runId]).length
+dlg.innerHTML='<div class=flex>'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button onclick="this.closest(\'dialog\').close()">閉じる ×</button></div>'
++'<div class=dt-sub>'+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'・'+esc(r.track)+'／'+esc(h.rider)+' '+esc(h.weight)+'／総合力 <b class="dt-total '+totalCls+'">'+(total??'―')+'</b> '+dtMark(h)+'</div>'
++'<h3 class=dt-sec>今回<span>'+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'・'+esc(r.track)+'</span></h3>'
++'<table class=dt-eval><tr><th>騎手・斤量</th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
++'<tr><td>'+esc(h.rider)+' '+esc(h.weight)+'</td>'
++'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??dtMiss)+'</td>'
++join(h.scores.slice(1,4),x=>'<td>'+signed(x)+'</td>')
++'<td class="dt-total '+totalCls+'">'+(total??dtMiss)+'</td><td>'+dtMark(h)+'</td></tr></table>'
++'<h3 class=dt-h>脚質（近'+h.runs.length+'走）'+(h.style!=null?'<span class=dt-mainstyle>主：'+styles[h.style]+'</span>':'')+'</h3>'+styleBar(h)
++'<table class=dt-materials>'
++'<tr><td class="dt-lab lab-pros">好材料</td><td>'+(pros?esc(pros):dtMiss)+'</td></tr>'
++'<tr><td class="dt-lab lab-cons">懸念材料</td><td>'+(cons?esc(cons):dtMiss)+'</td></tr>'
++'<tr><td class="dt-lab lab-basis">評価根拠</td><td>'+(h.basis?.length?h.basis.map((b,j)=>(heads[j]?heads[j]+'：':'')+esc(b)).join('／'):dtMiss)+'</td></tr>'
++'</table>'
++'<h3 class=dt-sec>近走<span>成績（近'+h.runs.length+'走）</span></h3><div class=dt-count>直近'+h.runs.length+'走のうち <b>回顧済み'+reviewed+'走</b>／未回顧'+(h.runs.length-reviewed)+'走</div>'
++join(h.runs,runBlock)
++fold('監査情報',rows({レース:r.id,馬:h.horseId,取得:r.at,版:r.version,出典:r.source,過去走:h.runs.map(t=>t.runId).join(' / ')}))
 dlg.showModal();dlg.scrollTop=0
 }
 const metrics=(keys,data={})=>join(keys.split(' '),k=>row(k,data[k]))

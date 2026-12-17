@@ -161,6 +161,54 @@ details:last-child>summary{border:0}
 .course-map-fallback{font-size:12.5px;color:var(--ink2);line-height:1.6;margin:6px 0}
 .course-map figcaption a{color:var(--blue)}
 .course-map figcaption{font-size:11px;color:var(--ink2);text-align:center;padding:2px 0 4px}
+/* 個別馬詳細: 表形式・成績中心（競馬新聞の戦績欄イメージ）。罫線は出馬表と同じ --tbl 統一 */
+dialog .pos{color:#16a34a}dialog .neg{color:#dc2626}dialog .zero{color:#6b7280}dialog .miss{color:#9ca3af}
+.dt-name{flex:1;text-align:center;margin:6px 0}
+.dt-sub{text-align:center;font-size:12.5px;color:var(--ink2);margin:6px 0 2px}
+.dt-sec{display:flex;align-items:baseline;gap:10px;background:var(--blue-bg);border-left:5px solid var(--nk);color:var(--nk);font-size:16px;font-weight:900;padding:6px 10px;margin:16px 0 8px;line-height:1.4}
+.dt-sec span{font-size:12.5px;color:#475569;font-weight:700}
+.dt-h{color:var(--blue-dark);font-size:15px;margin:14px 0 6px}
+.dt-mainstyle{font-size:12px;color:var(--ink2);font-weight:700;margin-left:8px}
+.dt-eval,.dt-materials,.dt-nums{width:100%;border-collapse:collapse}
+.dt-eval{margin-top:10px;font-size:13.5px;text-align:center;table-layout:fixed}
+.dt-eval th{background:var(--chip);color:#475569;font-weight:700;border:1.5px solid var(--tbl);padding:5px 2px;font-size:12.5px}
+.dt-eval td{border:1.5px solid var(--tbl);padding:6px 2px;font-weight:900;font-size:16px}
+.dt-eval td:first-child{font-size:14px}
+.dt-ab.rkS{color:#3f51b5}.dt-ab.rkA{color:#2456c8}.dt-ab.rkB{color:#0f766e}.dt-ab.rkC{color:#6b7280}.dt-ab.rkD{color:#36454f}
+.dt-total.rkS{color:#c89100}.dt-total.rkA{color:#2456c8}.dt-total.rkB{color:#0f766e}.dt-total.rkC{color:#6b7280}.dt-total.rkD{color:#36454f}
+.dt-eval td.dt-total{font-size:19px}
+.dt-mark{font-size:19px;font-weight:900;color:#9ca3af}
+.dt-mark.mk1{color:#dc2626}.dt-mark.mk2{color:#2563eb}.dt-mark.mk3{color:#16a34a}.dt-mark.mk-ippatsu{color:#111827}
+.dt-stylebar{display:flex;height:24px;border:1.5px solid var(--tbl);overflow:hidden;background:#e8edf2}
+.dt-stylebar span{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;min-width:0}
+.dt-stylezero{font-size:12px;color:var(--ink2);margin-top:3px}
+.dt-nodata{font-size:13px;color:var(--ink2);border:1.5px solid var(--tbl);background:var(--sub);padding:8px 10px;margin:0}
+.dt-materials{margin-top:12px;font-size:13.5px}
+.dt-materials td{border:1.5px solid var(--tbl);padding:6px 10px}
+.dt-lab{width:24%;font-weight:900;white-space:nowrap}
+.lab-pros{background:#ecfdf5;color:#047857}
+.lab-cons{background:#fef2f2;color:#b91c1c}
+.lab-basis{background:var(--chip);color:#475569}
+.dt-count{font-size:13px;color:var(--ink2);margin:0 0 8px}
+.dt-run{border:2px solid #64748b;margin:0 0 10px;background:#fff}
+.dt-run-head{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--chip);border-bottom:1.5px solid var(--tbl);padding:6px 10px;font-size:14.5px}
+.dt-finwrap{white-space:nowrap}
+.dt-fin{font-size:22px;font-weight:900;line-height:1}
+.dt-fin.f1{color:#dc2626}.dt-fin.f2{color:#2563eb}.dt-fin.f3{color:#16a34a}
+.dt-finwrap small{font-size:12px;color:var(--ink2)}
+.dt-nums{font-size:12.5px;text-align:center;table-layout:fixed}
+.dt-nums th{color:var(--ink2);font-weight:700;background:var(--sub);border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 1px;font-size:11.5px}
+.dt-nums td{border-right:1px solid var(--line);padding:5px 1px;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.dt-nums th:last-child,.dt-nums td:last-child{border-right:0}
+.dt-chips{display:flex;flex-wrap:wrap;gap:6px;padding:7px 10px;border-top:1px solid var(--line)}
+.chip{border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;border:1px solid}
+.chip-idx{background:#eef2ff;border-color:#c7d2fe;color:var(--ink)}
+.chip-lv{background:var(--chip);border-color:var(--line);color:#475569}
+.chip-done{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.chip-prov{background:#fffbeb;border-color:#fde68a;color:#b45309}
+.chip-none{background:var(--chip);border-color:var(--line);color:var(--ink2)}
+.dt-note{border-top:1px solid var(--line);border-left:5px solid var(--blue);background:var(--sub);padding:6px 10px;font-size:13px;line-height:1.6}
+.dt-next{color:var(--blue-dark);font-weight:700}
 @media print{
  @page{margin:10mm}
  body{background:#fff}
