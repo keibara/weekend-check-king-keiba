@@ -45,11 +45,11 @@ details[open]>.head time:after{content:" −"}
 .grid section{margin:0}
 /* 出馬表: B案主体の外枠＋中にも縦横罫線（表形式）。罫線色は既存サイト実測 #b9c2cc/#e6e9ec */
 .table{border:1px solid #b9c2cc;border-radius:6px;overflow:hidden;background:#fff}
-.horse,.sort{display:grid;grid-template-columns:40px minmax(0,1fr) repeat(4,12%) 46px 22px;align-items:stretch;text-align:center;width:100%;padding:0;font-size:13px}
+.horse,.sort{display:grid;grid-template-columns:40px minmax(0,1fr) repeat(4,11%) 44px 34px;align-items:stretch;text-align:center;width:100%;padding:0;font-size:13px}
 .sort{background:var(--chip);color:var(--ink2);border-bottom:1px solid #b9c2cc}
-.sort>*{display:flex;align-items:center;justify-content:center;border-left:1px solid #e6e9ec;padding:2px 0;min-height:32px;font-size:12px;font-weight:700;color:var(--ink2)}
+.sort>*{display:flex;align-items:center;justify-content:center;align-self:stretch;border-left:1px solid #e6e9ec;padding:2px 0;min-height:32px;font-size:12px;line-height:1.2;font-weight:700;color:var(--ink2)}
 .sort>:first-child{border-left:0}
-.sort button{min-height:32px}
+.sort button{min-height:32px;padding:2px 0;line-height:1.2}
 .sort .on{color:var(--nk);background:var(--blue-bg);font-weight:900}
 .horse{border-bottom:1px solid #dbe1e8;padding:0;row-gap:0;font-weight:700;background:#fff}
 .horse:last-child{border-bottom:0}
@@ -89,7 +89,7 @@ details:last-child>summary{border:0}
  nav button{font-size:12px}
  .horse{font-size:12px}
  .stats,.horse small,.sort button{font-size:11px}
- .horse,.sort{grid-template-columns:34px minmax(0,1fr) repeat(4,11.6%) 43px 18px}
+ .horse,.sort{grid-template-columns:34px minmax(0,1fr) repeat(4,10.8%) 42px 30px}
  .box{width:30px;height:30px}
  .bar{width:46px}
  .horse strong{font-size:13.5px}
