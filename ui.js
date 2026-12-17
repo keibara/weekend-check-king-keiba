@@ -28,6 +28,34 @@ const betRec=b=>[b.recommended,b.recommend,b['推奨'],b.isRecommended].some(x=>
 const betSummary=(b,r)=>{const g=betGroups(b),rec=betRec(b);return '<span class="betitem'+(rec?' rec':'')+'">'+(rec?'<span class=betrec>推奨</span>':'')+'<span class=bettype>'+esc(b.type??'―')+'</span>'+(g.length?g.map(x=>join(x,n=>betChip(n,r))).join('<span class=betdiv>-</span>'):'―')+(b.count!=null?'<span class=betsub>'+b.count+'点</span>':'')+'</span>'}
 const betItem=(b,sub,r)=>{const g=betGroups(b),labels=g.length>=3?g.map((_,i)=>'馬'+(i+1)):['軸','相手'],method=betMethod(b,g),rec=betRec(b);const groups=g.length?join(g,(x,i)=>(g.length>1?'<span class=betglabel>'+labels[i]+'</span>':'')+join(x,n=>betChip(n,r))):'―';const tail=[b.role,b.count!=null?b.count+'点':null,sub].filter(Boolean).join(' ');return '<span class="betitem'+(rec?' rec':'')+'">'+(rec?'<span class=betrec>推奨</span>':'')+'<span class=bettype>'+esc(b.type??'―')+(method?'<span class=betmethod>'+esc(method)+'</span>':'')+'</span>'+groups+'<span class=betmaru>'+esc(betLine(b))+'</span>'+(tail?'<span class=betsub>'+esc(tail)+'</span>':'')+'</span>'}
 const betRow=(p,bets,subFn,r)=>bets?.length?'<details class=betfold><summary><span class=blabel>'+esc(p)+'</span>'+bets.map(b=>betSummary(b,r)).join('<span class=betdiv>／</span>')+'<span class=betopen>詳細</span></summary><div class=betdetail>'+bets.map(b=>betItem(b,subFn?subFn(b):null,r)).join('<span class=betdiv>／</span>')+'</div></details>':'<div class=betrow><span class=blabel>'+esc(p)+'</span><span class=betsub>―</span></div>'
+const buttons=(a,n,fn)=>join(a,(x,i)=>'<button class="'+(i===n?'on':'')+'" aria-pressed="'+(i===n)+'" onclick="'+fn+'('+i+')">'+x+'</button>')
+const pick=(...args)=>'<div class=pick>'+buttons(...args)+'</div>'
+const select=(a,n,fn)=>'<select aria-label="表示対象" onchange="'+fn+'(this.selectedIndex)">'+join(a,(x,i)=>'<option '+(i===n?'selected':'')+'>'+x+'</option>')+'</select>'
+const venue=i=>{v=i;race=0;draw()},tabTo=i=>{page=i;draw()},choose=i=>{race=i;draw()},changePlan=i=>{plan=i;draw()},changeScope=i=>{scope=i;draw()},course=i=>{ci=i;draw()},cvenue=x=>{cv=x;draw()},csurf=x=>{cs=x;draw()}
+const fmtW=w=>{const n=parseFloat(w);return Number.isFinite(n)?String(n):(w??'―')}
+const riderShort=h=>String(h.rider||'―').split(/[\s　]/)[0]
+const riderFull=h=>h.riderFull||h.rider||'―'
+const stars=(n,c)=>n==null?'<span class=off>―</span>':'<b class='+c+' aria-label="'+n+' / 5">'+'★'.repeat(n)+'☆'.repeat(5-n)+'</b>'
+const status=r=>'<div class=stats><span>信頼 '+stars(r.trust,'gold')+'</span><span>波乱 '+stars(r.upset,'red')+'</span></div>'
+/* レース名の直後にクラス。データ側のクラス項目（class/クラス/raceClass等）がある場合のみ表示し、なければ捏造しない。
+   レース名自体がクラス名（例「3歳以上2勝クラス」）の場合は重複表示しない */
+const raceClass=r=>{let c=r.class??r['クラス']??r.raceClass??r.race_class??r.gradeClass??r['条件']??null
+ if(c&&typeof c==='object')c=c.value??c.name??null
+ c=c==null?'':String(c).trim()
+ if(!c||['未取得','未判定','未接続','未設定','―'].includes(c))return ''
+ if(/^[123]勝$/.test(c))c+='クラス'
+ if(String(r.name||'').includes(c))return ''
+ return ' <span class=rclass>（'+esc(c)+'）</span>'}
+const raceTitle=r=>esc(r.name)+raceClass(r)
+/* レース見出しから該当コース解説へ。競馬場・芝ダ・距離で対象を特定し、解説タブで該当行を開いてスクロール */
+const courseLink=(r,i)=>'<button type=button class=courselink aria-label="'+esc(r.venue)+' '+esc(r.track)+' のコース解説を開く" onclick="event.preventDefault();event.stopPropagation();openCourse('+i+')">コース解説 ›</button>'
+function openCourse(i){const r=races[i];if(!r)return
+ const m=String(r.track||'').match(/(芝|ダート)\s*(\d+)\s*m/)
+ cv=r.venue;cs=m?m[1]:'all';courseTarget=m?{venue:r.venue,surface:m[1],distance:+m[2]}:null
+ page=4;draw();window.scrollTo(0,0)}
+function listing(r,i){
+return '<details ontoggle="expand(this,'+i+')"><summary class=head><div class=rhead><span class=rleft><b class=num>'+r.no+'R</b><time>'+r.time+'</time></span><span class=rmain><strong>'+raceTitle(r)+'</strong><span class=sub><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+r.track+'</b>　'+r.horses.length+'頭　前走回顧 '+r.horses.filter(h=>reviews[h.runs[0]?.runId]).length+'/'+r.horses.length+'</span>'+status(r)+'</span><span class=rmeta><span class="rchip'+(results[r.id]?' done':'')+'">'+(results[r.id]?'結果済':'発走前')+'</span>'+courseLink(r,i)+'</span></div></summary><div></div></details>'
+}
 let races
 function expand(el,i){
 if(!el.open||!el.isConnected)return
