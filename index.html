@@ -43,16 +43,27 @@ details[open]>.head time:after{content:" −"}
 .gold{color:#ca8a04}.red{color:#dc2626}.off{color:#94a3b8}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}
 .grid section{margin:0}
-.horse,.sort{display:grid;grid-template-columns:40px 1fr repeat(4,12%) 46px 22px;align-items:center;text-align:center;width:100%;padding:0;font-size:13px}
-.sort{background:var(--chip);color:var(--ink2);border-top:1px solid #b9c2cc;border-bottom:1px solid #e6e9ec}
-.sort button{padding:2px 0;min-height:32px;font-size:12px;font-weight:700;color:var(--ink2)}
+/* 出馬表: B案主体の外枠＋中にも縦横罫線（表形式）。罫線色は既存サイト実測 #b9c2cc/#e6e9ec */
+.table{border:1px solid #b9c2cc;border-radius:6px;overflow:hidden;background:#fff}
+.horse,.sort{display:grid;grid-template-columns:40px minmax(0,1fr) repeat(4,12%) 46px 22px;align-items:stretch;text-align:center;width:100%;padding:0;font-size:13px}
+.sort{background:var(--chip);color:var(--ink2);border-bottom:1px solid #b9c2cc}
+.sort>*{display:flex;align-items:center;justify-content:center;border-left:1px solid #e6e9ec;padding:2px 0;min-height:32px;font-size:12px;font-weight:700;color:var(--ink2)}
+.sort>:first-child{border-left:0}
+.sort button{min-height:32px}
 .sort .on{color:var(--nk);background:var(--blue-bg);font-weight:900}
-.horse{border-bottom:1px solid #e6e9ec;padding:6px 0;row-gap:2px;font-weight:700}
+.horse{border-bottom:1px solid #dbe1e8;padding:0;row-gap:0;font-weight:700;background:#fff}
+.horse:last-child{border-bottom:0}
 .horse:hover{background:var(--blue-bg)}
-.horse strong{grid-column:2/7;text-align:left;font-size:15px;font-weight:900;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.horse>*{border-left:1px solid #e6e9ec}
+.horse>.box,.horse>small{border-left:0}
+.horse>.box{width:100%;height:100%;min-height:36px;border:0;border-radius:0}
+.horse strong{grid-column:2/7;display:flex;align-items:center;text-align:left;font-size:15px;font-weight:900;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 8px 1px}
 .horse small{font-weight:700;font-size:11.5px}
-.horse em{grid-column:7/8;grid-row:1/3;font-size:16px;font-style:normal;font-weight:900;color:var(--blue-dark);letter-spacing:-.02em}
-.horse i{grid-column:8;grid-row:1/3;font-size:18px;font-style:normal;font-weight:900;color:#9ca3af}
+.horse>small{display:flex;align-items:center;justify-content:center;border-top:1px solid #eef1f4;padding:1px 0 5px}
+.horse>span:not(.box){display:flex;align-items:center;justify-content:center;border-top:1px solid #eef1f4;padding:1px 0 5px}
+.horse>span.bar{align-self:center;align-items:stretch;justify-content:flex-start;border-top:0;margin:3px 0 7px 8px;padding:0}
+.horse em{grid-column:7/8;grid-row:1/3;display:flex;align-items:center;justify-content:center;font-size:16px;font-style:normal;font-weight:900;color:var(--blue-dark);letter-spacing:-.02em}
+.horse i{grid-column:8;grid-row:1/3;display:flex;align-items:center;justify-content:center;font-size:18px;font-style:normal;font-weight:900;color:#9ca3af}
 .horse i.mk1{color:#dc2626}.horse i.mk2{color:#2563eb}.horse i.mk3{color:#16a34a}.horse i.mk-ippatsu{color:#111827}
 .bar{display:flex;width:58px;height:10px;border-radius:2px;overflow:hidden;background:var(--line)}
 .map{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;background:var(--sub);border:1px solid var(--line);border-radius:6px;padding:8px 0;font-size:13px;font-weight:700}
@@ -78,7 +89,7 @@ details:last-child>summary{border:0}
  nav button{font-size:12px}
  .horse{font-size:12px}
  .stats,.horse small,.sort button{font-size:11px}
- .horse,.sort{grid-template-columns:34px 1fr repeat(4,11.6%) 43px 18px}
+ .horse,.sort{grid-template-columns:34px minmax(0,1fr) repeat(4,11.6%) 43px 18px}
  .box{width:30px;height:30px}
  .bar{width:46px}
  .horse strong{font-size:13.5px}
@@ -112,7 +123,7 @@ details:last-child>summary{border:0}
  #print-area{display:block!important;position:static;background:#fff;overflow:visible;padding:0}
  .print-head{display:none!important}
  .print-body{max-width:none;margin:0;box-shadow:none;padding:0}
- .horse,.box,.num,.bar,.sort{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .table,.horse,.horse>*,.box,.num,.bar,.sort,.sort>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .horse{break-inside:avoid}
 }
 </style>

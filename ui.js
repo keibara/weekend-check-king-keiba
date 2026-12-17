@@ -38,7 +38,7 @@ return (x==null||y==null?Number(x==null)-Number(y==null):d*(x-y))||a.no-b.no
 }}
 function sortRows(i,k,d){
 const label=(x,j)=>'<button class="'+(j===k?'on':'')+'" onclick="sortRows('+i+','+j+','+(j===k?-d:-1)+')">'+x+(j===k?(d===1?'↑':'↓'):'')+'</button>'
-$('#list'+i).innerHTML='<div class=sort>'+label('馬番',-1)+'<small>脚質</small>'+join(heads,label)+'印</div>'+join([...races[i].horses].sort(compare(k,d)),h=>'<button class=horse onclick="horse('+i+','+h.no+')">'+box(h)+'<strong>'+h.name+'　<small>'+h.weight+' '+h.rider+'</small></strong><em>'+(score(h.scores[4])??'―')+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small>'+h.runs.filter(t=>reviews[t.runId]).length+'/3</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span>'+join(h.scores.slice(0,4),x=>'<span>'+(score(x)??'―')+'</span>')+'</button>')
+$('#list'+i).innerHTML='<div class=table><div class=sort>'+label('馬番',-1)+'<small>脚質</small>'+join(heads,label)+'<span>印</span></div>'+join([...races[i].horses].sort(compare(k,d)),h=>'<button class=horse onclick="horse('+i+','+h.no+')">'+box(h)+'<strong>'+h.name+'　<small>'+h.weight+' '+h.rider+'</small></strong><em>'+(score(h.scores[4])??'―')+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small>'+h.runs.filter(t=>reviews[t.runId]).length+'/3</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span>'+join(h.scores.slice(0,4),x=>'<span>'+(score(x)??'―')+'</span>')+'</button>')+'</div>'
 }
 function horse(i,n){
 const r=races[i],h=r.horses.find(t=>t.no===n),dlg=$('dialog')
