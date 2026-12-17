@@ -94,6 +94,12 @@ dialog:focus{outline:none}
 .dt-close:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .run{border-left:3px solid var(--blue);padding:4px 10px;margin:10px 0;background:var(--sub);font-size:13.5px}
 .row b{text-align:right;font-weight:900}
+/* 買い目: 左ラベル固定幅1行、右は本線・押さえを行分け左揃え */
+.betrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.betrow>.blabel{font-weight:700;white-space:nowrap;line-height:1.5}
+.betrow>.blines{font-weight:900;line-height:1.55;text-align:left;min-width:0}
+.betrow>.blines>div{overflow-wrap:break-word}
+@media(max-width:360px){.betrow{grid-template-columns:76px minmax(0,1fr);gap:8px;font-size:14px}}
 details:last-child>summary{border:0}
 @media(max-width:560px){
  main,header>div{padding-left:12px;padding-right:12px}
