@@ -94,25 +94,24 @@ dialog:focus{outline:none}
 .dt-close:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .run{border-left:3px solid var(--blue);padding:4px 10px;margin:10px 0;background:var(--sub);font-size:13.5px}
 .row b{text-align:right;font-weight:900}
-/* 買い目: 左ラベル固定幅1行、右は本線・押さえを行分け左揃え */
-.betrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
-.betrow>.blabel{font-weight:700;white-space:nowrap;line-height:1.5}
-.betrow>.blines{font-weight:900;line-height:1.55;text-align:left;min-width:0}
+/* 買い目: スタイル名（バランス等）の下に、券種ごとに小さく積む。オッズは表示しない */
+.betrow{padding:6px 0;border-bottom:1px solid var(--line)}
+.betrow>.blabel{font-size:13px;font-weight:800;white-space:nowrap;line-height:1.4;margin-bottom:2px}
+.betrow>.blines{line-height:1.45;text-align:left;min-width:0}
 .betrow>.blines>div{overflow-wrap:break-word}
-@media(max-width:360px){.betrow{grid-template-columns:76px minmax(0,1fr);gap:8px;font-size:14px}}
-/* 買い目表記: IPAT風（券種＋買い方見出し／軸・相手ラベル行／枠色チップ／右に点数）＋丸数字併記 */
-.betitem{padding:4px 0 8px}.betitem+.betitem{border-top:1px dashed var(--line)}
+/* 買い目表記: IPAT風（券種＋買い方見出し／軸・相手ラベル行／枠色チップ22px／右に点数）＋丸数字併記 */
+.betitem{padding:3px 0 6px}.betitem+.betitem{border-top:1px dashed var(--line)}
 .bethead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.bettype{font-size:15px;font-weight:900;line-height:1.4}
+.bettype{font-size:13px;font-weight:900;line-height:1.35}
 .betmethod{font-weight:700;color:var(--ink2)}
-.betcount{flex:none;font-size:13px;font-weight:700;color:var(--ink2)}
-.betgrow{display:flex;align-items:center;gap:8px;margin-top:5px;min-width:0}
-.betglabel{flex:none;width:44px;padding:3px 0;background:#4b5563;color:#fff;font-size:12px;font-weight:700;text-align:center;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%)}
-.betchips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
-.betchip{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--chip);font-size:15px;font-weight:900;line-height:1}
-.betline{font-size:19px;font-weight:900;letter-spacing:.04em;line-height:1.45;overflow-wrap:break-word}
-.betsub{margin-top:4px;font-size:12px;font-weight:700;color:var(--ink2);line-height:1.4;overflow-wrap:break-word}
-@media(max-width:360px){.betglabel{width:40px}.betchip{min-width:26px;height:26px;font-size:14px}}
+.betcount{flex:none;font-size:11px;font-weight:700;color:var(--ink2)}
+.betgrow{display:flex;align-items:center;gap:6px;margin-top:3px;min-width:0}
+.betglabel{flex:none;width:36px;padding:2px 0;background:#4b5563;color:#fff;font-size:11px;font-weight:700;text-align:center;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%)}
+.betchips{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+.betchip{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 3px;border:1px solid var(--line);border-radius:3px;background:var(--chip);font-size:12px;font-weight:900;line-height:1}
+.betline{font-size:13px;font-weight:900;letter-spacing:.04em;line-height:1.4;overflow-wrap:break-word}
+.betsub{margin-top:3px;font-size:11px;font-weight:700;color:var(--ink2);line-height:1.35;overflow-wrap:break-word}
+@media(max-width:360px){.betglabel{width:34px}.betchip{min-width:22px;height:22px;font-size:12px}}
 details:last-child>summary{border:0}
 @media(max-width:560px){
  main,header>div{padding-left:12px;padding-right:12px}
