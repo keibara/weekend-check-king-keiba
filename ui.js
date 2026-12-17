@@ -10,7 +10,8 @@ const status=r=>'<div class=stats><span>本命信頼度 '+stars(r.trust,'gold')+
 function listing(r,i){
 return '<details ontoggle="expand(this,'+i+')"><summary class=head><div class=flex><b class=num>'+r.no+'R</b><strong>'+r.name+'</strong><time>'+r.time+'</time></div><div class=sub><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+r.track+'</b>　'+r.horses.length+'頭　結果 '+(results[r.id]?'済':'未')+'　回顧 '+(currentReviews[r.id]?'済':'未')+'</div>'+status(r)+'</summary><div></div></details>'
 }
-const box=h=>'<span class=box style="background:'+['#ffffff','#1f2937','#dc2626','#1d4ed8','#facc15','#16a34a','#f97316','#f9a8d4'][h.frame-1]+';color:'+([2,3,4,6,7].includes(h.frame)?'#fff':'#111827')+'">'+h.no+'</span>'
+const frameStyle=h=>'background:'+['#ffffff','#1f2937','#dc2626','#1d4ed8','#facc15','#16a34a','#f97316','#f9a8d4'][h.frame-1]+';color:'+([2,3,4,6,7].includes(h.frame)?'#fff':'#111827')
+const box=h=>'<span class=box style="'+frameStyle(h)+'">'+h.no+'</span>'
 let races
 function expand(el,i){
 if(!el.open||!el.isConnected)return
@@ -46,7 +47,7 @@ const rankOf=(x,r)=>{const g=(x&&typeof x==='object'&&(x.rank||x.grade))||r;retu
 const signed=x=>{const v=score(x);return v==null?'<span class=miss>―</span>':'<span class='+(v>0?'pos':v<0?'neg':'zero')+'>'+(v>0?'+':'')+v+'</span>'}
 function sortRows(i,k,d){
 const label=(x,j)=>'<button class="'+(j===k?'on':'')+'" onclick="sortRows('+i+','+j+','+(j===k?-d:-1)+')">'+x+(j===k?(d===1?'↑':'↓'):'')+'</button>'
-$('#list'+i).innerHTML='<div class=table><div class=sort>'+label('馬番',-1)+'<small>脚質</small>'+join(heads,label)+'<span>印</span></div>'+join([...races[i].horses].sort(compare(k,d)),h=>'<button class=horse onclick="horse('+i+','+h.no+')">'+box(h)+'<strong><span class=hname>'+h.name+'</span><span class=wj><span class=rider>'+h.rider+'</span><b>'+h.weight+'</b></span></strong><em class="rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)+'">'+(score(h.scores[4])??'―')+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small>'+h.runs.filter(t=>reviews[t.runId]).length+'/3</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span><span class="ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??'―')+'</span>'+join(h.scores.slice(1,4),signed)+'</button>')+'</div>'
+$('#list'+i).innerHTML='<div class=table><div class=sort>'+label('馬番',-1)+'<small>脚質</small>'+join(heads,label)+'<span>印</span></div>'+join([...races[i].horses].sort(compare(k,d)),h=>'<button class=horse onclick="horse('+i+','+h.no+')">'+box(h)+'<strong><span class=hname>'+h.name+'</span><span class=wj><span class=rider>'+h.rider+'</span><b>'+h.weight+'</b></span></strong><em class="rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)+'">'+(score(h.scores[4])??'―')+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small class=rev style="'+frameStyle(h)+'">'+h.runs.filter(t=>reviews[t.runId]).length+'/3</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span><span class="ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??'―')+'</span>'+join(h.scores.slice(1,4),signed)+'</button>')+'</div>'
 }
 function horse(i,n){
 const r=races[i],h=r.horses.find(t=>t.no===n),dlg=$('dialog')
