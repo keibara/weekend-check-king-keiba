@@ -8,10 +8,10 @@ function applyBasicInfo(){
   const b=BASIC_INFO[h.horseId]||{};
   const p=BASIC_PEDIGREE[h.name]||null;
   const t=BASIC_TRAINING[h.name]||null;
-  h.basic={classBase:b.classBase??null,preMarket:b.preMarket??null,preRank:b.preRank??null,ability:b.ability??null,condition:b.condition??null,reviewUsed:b.reviewUsed??null,reviewRef:b.reviewRef??null,sire:p?.sire??null,dam:p?.dam??null,damsire:p?.damsire??null,training:t};
+  h.status=b.status??null;h.basic={status:b.status??null,classBase:b.classBase??null,preMarket:b.preMarket??null,preRank:b.preRank??null,ability:b.ability??null,condition:b.condition??null,reviewUsed:b.reviewUsed??null,reviewRef:b.reviewRef??null,sire:p?.sire??null,dam:p?.dam??null,damsire:p?.damsire??null,training:t};
   if(b.dist){h.dist=b.dist;h.style=b.style;}
-  h.scores=[b.ability??null,b.condition??null,b.preMarket==null?null:(b.reviewUsed??0),null,b.preMarket??null];
-  h.mark=b.preRank===1?'◎':b.preRank===2?'○':b.preRank===3?'▲':(b.preRank>=4&&b.preRank<=6)?'△':'―';
+  h.scores=[b.ability??null,b.condition??null,b.preMarket==null?null:(b.reviewUsed??0),b.market??null,b.status?null:(b.finalTotal??b.preMarket??null)];
+  const fr=b.finalRank??b.preRank;h.mark=b.status?'―':fr===1?'◎':fr===2?'○':fr===3?'▲':(fr>=4&&fr<=6)?'△':'―';
   if(b.frame&&!h.frame)h.frame=Number(b.frame);
   if(b.no&&!h.no)h.no=Number(b.no);
  }}

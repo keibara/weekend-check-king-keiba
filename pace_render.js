@@ -12,8 +12,8 @@ function paceCourse(r){
  '<p class=pace-note>当日馬場・バイアス：未反映</p></div>';
 }
 function pacePanel(r,i){
- const a=paceFor(r),stage=paceStage.get(r.id)||0,N=r.horses.length,by=new Map(r.horses.map(h=>[h.horseId,h]));
- const known=a.horses.filter(h=>h.pos[stage].mean!=null),unknown=a.horses.filter(h=>h.pos[stage].mean==null);
+ const a=paceFor(r),stage=paceStage.get(r.id)||0,by=new Map(r.horses.map(h=>[h.horseId,h])),valid=a.horses.filter(h=>!by.get(h.id)?.status),N=valid.length;
+ const known=valid.filter(h=>h.pos[stage].mean!=null),unknown=valid.filter(h=>h.pos[stage].mean==null);
  const tile=q=>{const h=by.get(q.id),p=q.pos[stage];return '<button type=button class=pace-horse onclick="horse('+i+','+h.slot+')" aria-label="'+esc(h.name)+' 詳細"><span class=pace-token><span class=pace-horse-icon aria-hidden=true>🐎</span><span class=pace-number style="'+frameStyle(h)+'">'+esc(h.no??'―')+'</span></span><span class=pace-hname>'+esc(h.name)+'</span><small>'+p.samples+'走</small></button>'};
  const bins=PACE_TRIAL.names.map((n,j)=>known.filter(h=>PACE_TRIAL.band(h.pos[stage].mean)===j).sort((a,b)=>a.pos[stage].mean-b.pos[stage].mean||a.slot-b.slot));
  const hypothesis={H:'差し・追込に展開が向く可能性。逃げ・先行は消耗に注意。',MH:'中団・差しに展開が向く可能性。前方は競り合いに注意。',M:'脚質による一律の有利不利は設定しない。',SM:'逃げ・先行に展開が向く可能性。後方は届かないリスク。',S:'逃げ・先行に展開が向く可能性。差し・追込は届かないリスク。',HOLD:'展開有利・不利は保留。'};

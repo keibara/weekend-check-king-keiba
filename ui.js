@@ -36,7 +36,7 @@ const fmtW=w=>{const n=parseFloat(w);return Number.isFinite(n)?String(n):(w??'�
 const riderShort=h=>String(h.rider||'―').split(/[\s　]/)[0]
 const riderFull=h=>h.riderFull||h.rider||'―'
 const stars=(n,c)=>n==null?'<span class=off>―</span>':'<b class='+c+' aria-label="'+n+' / 5">'+'★'.repeat(n)+'☆'.repeat(5-n)+'</b>'
-const referenceFor=r=>{const q=typeof REF_TRIAL!=='undefined'?REF_TRIAL[r?.id]:null;if(!q)return null;const ids=r.horses.map(h=>h.horseId).sort();if(ids.length!==q.roster.length||ids.some((id,i)=>id!==q.roster[i]))return null;if(!q.new&&r.horses.some(h=>score(h.scores[4])!==q.sourceScores[h.horseId]))return null;return q}
+const referenceFor=r=>{const q=typeof REF_TRIAL!=='undefined'?REF_TRIAL[r?.id]:null;if(!q)return null;const ids=r.horses.map(h=>h.horseId).sort();if(ids.length!==q.roster.length||ids.some((id,i)=>id!==q.roster[i]))return null;if(!q.new&&r.horses.some(h=>!h.status&&score(h.scores[4])!==q.sourceScores[h.horseId]))return null;return q}
 const status=r=>{const q=referenceFor(r);return q?'<div class=stats title="参考：12/19未明の点差・分布・取得率。勝率ではありません"><span>信頼 '+stars(q.stars,'gold')+' <small>'+q.trust+'</small></span><span title="固定暫定境界：55未満 / 55〜65未満 / 65〜75未満 / 75〜85未満 / 85以上（確率ではない）">波乱 '+(q.absoluteFlames==null?'―':'🔥'.repeat(q.absoluteFlames))+' <small>'+(q.upset==null?'―':q.upset)+'</small></span><span class=ref-label>参考</span></div>':'<div class=stats><span>信頼 '+stars(r.trust,'gold')+'</span><span>波乱 '+stars(r.upset,'red')+'</span></div>'}
 /* レース名の直後にクラス。データ側のクラス項目（class/クラス/raceClass等）がある場合のみ表示し、なければ捏造しない。
    レース名自体がクラス名（例「3歳以上2勝クラス」）の場合は重複表示しない */
@@ -95,6 +95,7 @@ function score(x){
  return ['確定値','暫定値'].includes(x?.state)&&Number.isFinite(x.value)?x.value:null
 }
 function compare(k,d){return(a,b)=>{
+if(k>=0&&!!a.status!==!!b.status)return a.status?1:-1
 let x=k<0?(a.no??a.slot):score(a.scores[k]),y=k<0?(b.no??b.slot):score(b.scores[k])
 return (x==null||y==null?Number(x==null)-Number(y==null):d*(x-y))||a.slot-b.slot
 }}
@@ -112,12 +113,12 @@ const signed=x=>{const v=score(x);return v==null?'<span class=miss>―</span>':'
 const isDebut=r=>[r.name,r.class,r.raceClass,r.race_class,r['クラス']].some(x=>String(typeof x==='object'?x?.value??x?.name??'':x??'').includes('新馬'))
 const debutHeads=['調教','血統','厩舎','騎手']
 const debutView=(r,h)=>referenceFor(r)?.newHorses?.[h.horseId]||({parts:[null,null,null,null],total:null,mark:'―',coverage:0})
-const displayMark=(r,h)=>isDebut(r)?debutView(r,h).mark:([ '◎','○','▲','△','消','消し'].includes(h.mark)?h.mark:'―')
+const displayMark=(r,h)=>h.status?'―':isDebut(r)?debutView(r,h).mark:([ '◎','○','▲','△','消','消し'].includes(h.mark)?h.mark:'―')
 const markClass=m=>({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[m]||'')
-const normalHorseRow=(h,action)=>'<button class=horse onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+fmtW(h.weight)+'</b></span></strong><em class="rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)+'">'+fmtScore(score(h.scores[4]))+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small class=rev title="回顧掲載数（接続過去走中）" style="'+frameStyle(h)+'">'+(h.runs.length?h.runs.filter(t=>reviews[t.runId]).length+'/'+h.runs.length:'―')+'</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span><span class="ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+fmtScore(score(h.scores[0]))+'</span>'+join(h.scores.slice(1,4),signed)+'</button>'
+const normalHorseRow=(h,action)=>'<button class="horse'+(h.status?' scratched':'')+'"'+(h.status?' style="opacity:.45;filter:grayscale(1)"':'')+' onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+fmtW(h.weight)+'</b></span></strong><em class="rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)+'">'+fmtScore(score(h.scores[4]))+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+(h.status?'<span style="font-size:.72em">'+h.status+'</span>':h.mark)+'</i><small class=rev title="回顧掲載数（接続過去走中）" style="'+frameStyle(h)+'">'+(h.runs.length?h.runs.filter(t=>reviews[t.runId]).length+'/'+h.runs.length:'―')+'</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span><span class="ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+fmtScore(score(h.scores[0]))+'</span>'+join(h.scores.slice(1,4),signed)+'</button>'
 const debutHorseRow=(r,h,action)=>{
  const d=debutView(r,h)
- return '<button class="horse debut-horse" onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+esc(fmtW(h.weight))+'</b></span></strong><em>'+ fmtScore(d.total)+'</em><i class="'+markClass(d.mark)+'">'+esc(d.mark)+'</i><span class=debut-parts>'+join(d.parts,x=>'<span>'+ fmtScore(x)+'</span>')+'</span></button>'
+ return '<button class="horse debut-horse'+(h.status?' scratched':'')+'"'+(h.status?' style="opacity:.45;filter:grayscale(1)"':'')+' onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+esc(fmtW(h.weight))+'</b></span></strong><em>'+ fmtScore(d.total)+'</em><i class="'+markClass(d.mark)+'">'+(h.status?'<span style="font-size:.72em">'+h.status+'</span>':esc(d.mark))+'</i><span class=debut-parts>'+join(d.parts,x=>'<span>'+ fmtScore(x)+'</span>')+'</span></button>'
 }
 const sharedHorseRow=(r,h,action)=>isDebut(r)?debutHorseRow(r,h,action):normalHorseRow(h,action)
 const detailOrders=new Map()
@@ -439,10 +440,10 @@ const win5Selected=new Map()
 const win5Set=()=>win5Sets[day]
 const win5Races=()=>win5Set().ids.map(id=>pre.find(r=>r.id===id&&r.date===win5Set().date))
 const w5Priority=m=>({'◎':0,'○':1,'▲':2,'△':3,'―':4,'消':5,'消し':5}[m]??4)
-const w5Ordered=r=>[...r.horses].sort((a,b)=>w5Priority(displayMark(r,a))-w5Priority(displayMark(r,b))||(isDebut(r)?((debutView(r,b).total??-1)-(debutView(r,a).total??-1)):compare(4,-1)(a,b)))
+const w5Ordered=r=>r.horses.filter(h=>!h.status).sort((a,b)=>w5Priority(displayMark(r,a))-w5Priority(displayMark(r,b))||(isDebut(r)?((debutView(r,b).total??-1)-(debutView(r,a).total??-1)):compare(4,-1)(a,b)))
 const w5Picked=(r,h)=>!!win5Selected.get(r.id)?.has(h.horseId)
 function win5Totals(){
- const counts=win5Races().map(r=>r?r.horses.filter(h=>w5Picked(r,h)).length:0)
+ const counts=win5Races().map(r=>r?r.horses.filter(h=>!h.status&&w5Picked(r,h)).length:0)
  return {counts,points:counts.reduce((a,b)=>a*b,1)}
 }
 function win5Chips(r,leg){
