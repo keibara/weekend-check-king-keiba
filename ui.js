@@ -77,9 +77,8 @@ let races
 function expand(el,i){
 if(!el.open||!el.isConnected)return
 race=i; if(el.lastElementChild.childElementCount)return
-const r=races[i];if(isDebut(r)){el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div id="list'+i+'"></div>'+fold('買い目候補（参考）',refPlan(r));sortRows(i,-1,1);return}
-const group=n=>join(r.horses.filter(h=>h.style===n),h=>'<button aria-label="'+esc(h.name)+' 詳細" onclick="horse('+i+','+h.slot+')">'+box(h)+'</button>')
-el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝接続過去走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+fold('展開予測・脚質配置図','<p>'+join(r.pace,(x,j)=>'SMH'[j]+'　'+(x??'―')+'　　')+'</p><div class=map>'+join(styles,(s,j)=>'<div style="border-top:4px solid '+colors[j]+'">'+s+'<br>'+r.horses.filter(h=>h.style===j).length+'頭'+group(j)+'</div>')+'</div>不明 '+r.horses.filter(h=>h.style==null).length+'頭')+fold('買い目候補（参考）',refPlan(r)+'<button onclick="choose('+i+');tabTo(3)">買い目・結果を開く</button>')
+const r=races[i];if(isDebut(r)){el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r));sortRows(i,-1,1);return}
+el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝接続過去走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r)+'<button onclick="choose('+i+');tabTo(3)">買い目・結果を開く</button>')
 sortRows(i,-1,1)
 }
 function printRace(i){
