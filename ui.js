@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s), tabs=['開催情報','レース','WIN5','買い目・結果','分析','コース解説'],heads=['能力','条件','回顧','市場','総合力'],colors=['#dc583c','#dfac32','#259983','#367ec8','#8563bd']
+const $=s=>document.querySelector(s), tabs=['開催情報','レース','WIN5','買い目・結果','分析','コース解説'],heads=['能力','条件','回顧','市場','総合（部分）'],colors=['#dc583c','#dfac32','#259983','#367ec8','#8563bd']
 let page=1,day=0,v=0,race=0,plan=1,scope=0,ci=0,loaded,cv='東京',cs='all',query='',courseTarget=null
 const toggleSearch=()=>{const r=$('#searchRow'),open=r.classList.toggle('open');$('#searchBtn').setAttribute('aria-expanded',open);if(open)$('#searchInput').focus();else if(query){query='';$('#searchInput').value='';draw()}}
 const setQuery=q=>{query=q.trim();if(page!==1)page=1;draw()}
@@ -185,7 +185,7 @@ function runBlock(t){
  const field=([k,v])=>'<div class=dt-stat><span class=dt-stat-label>'+esc(k)+'</span><b class=dt-stat-value>'+v+'</b></div>'
  return '<article class=dt-run><div class=dt-run-head><div class=dt-run-title><b>'+esc(dtShortDate(t.date).replace(/ダート\s*/,'ダ').replace(/芝\s+(?=\d)/,'芝'))+'</b>'+(label?'<div class=dt-run-label>'+esc(label)+'</div>':'')+'</div><span class=dt-finwrap>'+finHtml+'</span></div>'
  +'<div class=dt-run-body><div class=dt-grid>'+join(cells,field)+'</div>'
- +'<div class=dt-rating><span>能力指数 <b>'+dtVal(t.能力指数)+'</b></span><span>レースLv <b>'+dtVal(t.レースレベル)+'</b></span><span>回顧 <b class="'+gradeClass+'">'+esc(grade)+'</b>'+(a?' <small>既存</small>':'')+'</span></div>'
+ +'<div class=dt-rating><span>指数 <b>'+dtVal((typeof RUN_INFO!=='undefined'?RUN_INFO[t.runId]?.[0]:null)??t.能力指数)+'</b></span><span>クラス基準 <b>'+dtVal(typeof RUN_INFO!=='undefined'?RUN_INFO[t.runId]?.[1]:null)+'</b>（正式Lv未確認）</span><span>回顧 <b class="'+gradeClass+'">'+esc(grade)+'</b>'+(a?' <small>既存</small>':'')+'</span></div>'
  +(a?'<div class=dt-review><b class=dt-review-label>レース回顧</b><p>'+esc(parts.body||'―')+'</p>'+(parts.next?'<div class=dt-next-block><b>'+esc(parts.nextLabel)+'（当時の既存回顧）</b><p>'+esc(parts.next)+'</p></div>':'')+(parts.facts?'<details class=dt-facts><summary>公式記録（回顧原票の記載）</summary><p>'+esc(parts.facts)+'</p></details>':'')+((parts.next||parts.facts)?'<details class=dt-original><summary>回顧原文</summary><p>'+esc(a.note??'')+'</p></details>':'')+'</div>':'')
  +'<div class=dt-source>戦績：'+esc(t.source||'未確認')+(t.agariHold?'／上がり：出典間不一致・保留':'')+(t.agariSource?'／上がり：'+esc(t.agariSource):'')+(ag.reference?'／※順位：既存回顧原票記載（参考）':'')+(a?'／既存回顧 '+esc(a.created):'')+'</div></div></article>'
 }
@@ -208,7 +208,7 @@ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.nam
 +'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])==null?dtMiss:fmtScore(score(h.scores[0])))+'</td>'
 +join(h.scores.slice(1,4),x=>'<td>'+signed(x)+'</td>')
 +'<td class="dt-total '+totalCls+'">'+(total??dtMiss)+'</td><td>'+dtMark(h)+'</td></tr></table>'
-+(h.basic?'<p class=entry-notice>基本情報（部分値）：クラス基準 '+(h.basic.classBase??'―')+'（正式レースレベル未確認）／市場前総合（部分） '+fmtScore(h.basic.preMarket)+(h.basic.preRank?'（部分順位 '+h.basic.preRank+'位）':'')+'。条件は部分点、回顧点は旧等級由来を含む場合あり。市場点・総合力・印は保留。</p>':'')
++(h.basic?'<p class=entry-notice>基本情報（部分値）：クラス基準 '+(h.basic.classBase??'―')+'（正式レースレベル未確認）／市場前総合（部分） '+fmtScore(h.basic.preMarket)+(h.basic.preRank?'（部分順位 '+h.basic.preRank+'位）':'')+'。条件は部分点、回顧点は旧等級由来を含む場合あり。総合力列は市場前総合（部分・市場点未加算）、印は部分順位による暫定印（正式印ではない）。市場点は保留。</p>':'')
 +'<h3 class=dt-h>脚質（接続過去走）'+(h.style!=null?'<span class=dt-mainstyle>主：'+styles[h.style]+'</span>':'')+'</h3>'+styleBar(h)
 +((!pros&&!cons&&!(h.basis||[]).some(b=>b&&b!=='未判定'))?'<table class=dt-materials><tr><td class="dt-lab lab-basis">好材料・懸念・根拠</td><td>未登録</td></tr></table>':'<table class=dt-materials>'
 +'<tr><td class="dt-lab lab-pros">好材料</td><td>'+(pros?esc(pros):dtMiss)+'</td></tr>'
@@ -367,7 +367,7 @@ races=pre.filter(r=>r.date===days[day]&&r.venue===venues[v])
 if(race>=races.length)race=0
 $('#mode').textContent='試験公開 / 実出走情報'
 $('nav').innerHTML=buttons(tabs,page,'tabTo')
-const banner='<p class=entry-notice>'+(races.every(r=>r.entryConfirmed)?'12/18 金曜確定版（14:11〜14:16取得）｜枠順・馬番確定、取消・騎手変更の表示なし（取得時点）':races.some(r=>r.entryConfirmed)?'朝日杯FSのみ金曜確定。その他は木曜取得・枠順未発表、取消・変更未確認':'12/17 木曜取得版｜枠順・馬番未発表、取消・騎手変更未確認')+'。基本情報（能力指数・条件部分点・回顧点・クラス基準・市場前総合）は部分値表示。正式レースレベルは未確認のためクラス基準を表示。回顧点には旧等級由来（新基準再評価未実施）を含む。市場点・総合力・信頼度・波乱度・印は保留。</p>'
+const banner='<p class=entry-notice>'+(races.every(r=>r.entryConfirmed)?'12/18 金曜確定版（14:11〜14:16取得）｜枠順・馬番確定、取消・騎手変更の表示なし（取得時点）':races.some(r=>r.entryConfirmed)?'朝日杯FSのみ金曜確定。その他は木曜取得・枠順未発表、取消・変更未確認':'12/17 木曜取得版｜枠順・馬番未発表、取消・騎手変更未確認')+'。基本情報（能力指数・条件部分点・回顧点・クラス基準・市場前総合）は部分値表示。正式レースレベルは未確認のためクラス基準を表示。回顧点には旧等級由来（新基準再評価未実施）を含む。総合力列は市場前総合（部分・市場点未加算）、印は部分順位（◎1位・○2位・▲3位・△4〜5位）による暫定印で正式印ではない。市場点・信頼度・波乱度は保留。近走の指数・クラス基準は部分値（正式レースレベル未確認）。</p>'
 $('main').innerHTML=((page<2||page===3)?'<div class=date-select>'+pick(['12/19 土','12/20 日'],day,'setDay')+'</div><div class=flex><h2>'+esc(venues[v])+'</h2>'+pick(venues,v,'venue')+'</div>'+banner:'<h2>'+tabs[page]+'</h2>')+[
 ()=>{let {venue,date,天候,芝,ダート,クッション値,芝含水率,ダート含水率,...rest}=m;if(races.every(r=>r.entryConfirmed)){rest={...rest,出走取消:'表示なし（取得時点）',騎手変更:'表示なし（取得時点）',更新時刻:'12/18 14:11〜14:16 JST'}}return card(venue+'競馬場',rows({平地レース数:races.length,出走頭数:races.reduce((n,r)=>n+r.horses.length,0),天候,芝,ダート,クッション値,芝含水率,ダート含水率}))+card('馬場傾向・変更情報',rows(rest))},
 ()=>{const shown=races.map((r,i)=>[r,i]).filter(([r])=>!query||r.name.includes(query)||r.horses.some(h=>h.name.includes(query)));return '<section>'+(shown.length?join(shown,([r,i])=>listing(r,i)):'<p class=sub>「'+esc(query)+'」に一致するレース・馬はありません</p>')+'</section><small>確定レースは馬番順・未確定レースは馬名順／一覧の回顧＝前走回顧済み頭数／出馬表の回顧数＝接続過去走中の既存回顧掲載数</small>'},win5,bets,research,courses][page]()
