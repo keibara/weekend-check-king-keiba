@@ -246,19 +246,43 @@ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.nam
 openHorseDetail(dlg);requestAnimationFrame(()=>{if(dlg.open)dlg.scrollTop=0})
 }
 const metrics=(keys,data={})=>join(keys.split(' '),k=>row(k,data[k]))
+// HQ22: HQ08 fixed four-ticket recipe and approved reference matrix. No actual purchase.
+const BET_PATTERN_VERSION='HQ22-fixed-v1';
+const BET_MATRIX={
+  5:['的中重視','的中重視','バランス','バランス','高配当'],
+  4:['的中重視','的中重視','バランス','高配当','高配当'],
+  3:['バランス','バランス','バランス','高配当','高配当'],
+  2:['見送り','見送り','高配当','高配当','一撃'],
+  1:['見送り','見送り','見送り','一撃','一撃']
+};
+function makeBetPatterns(q){
+ if(!q||q.order.length<4)return null;
+ const [a,b,c,d]=q.order;
+ if(new Set([a,b,c,d]).size!==4)return null;
+ const make=(type,method,ordered,combos)=>({type,method,ordered,combos});
+ const plans=[
+ {name:'的中重視',groups:[make('複勝','通常',false,[[a],[b]]),make('ワイド','1頭軸ながし',false,[[a,b],[a,c]])]},
+ {name:'バランス',groups:[make('単勝','通常',false,[[a],[b]]),make('馬連','1頭軸ながし',false,[[a,b],[a,c]])]},
+ {name:'高配当',groups:[make('馬単','1着固定ながし',true,[[a,b],[a,c]]),make('三連複','2頭軸ながし',false,[[a,b,c],[a,b,d]])]},
+ {name:'一撃',groups:[make('三連単','フォーメーション',true,[[a,b,c],[a,b,d],[a,c,b],[a,c,d]])]}
+ ];
+ const candidate=BET_MATRIX[q.stars]?.[q.absoluteFlames-1]??'保留';
+ const display=q.new?'保留':candidate;
+ return {version:BET_PATTERN_VERSION,candidate,display,final:'HOLD',holdReason:q.new?'NEWBORN_FORMAL_GRADE_MISSING':'ODDS_AND_RACE_CHANGE_UNVERIFIED',plans};
+}
 const refHorseLabel=h=>h.no!=null?' '+h.no+' '+h.name:h.name
 function refPlan(r){
- const q=referenceFor(r);if(!q||q.order.length<3)return '<p class=sub>参考順位不足のため見送り</p>'
- const top=q.order.slice(0,5).map(id=>r.horses.find(h=>h.horseId===id)).filter(Boolean),a=top[0],b=top[1],c=top[2],other=top.slice(1,4)
- const name=h=>esc(refHorseLabel(h)),pair=(x,y)=>name(x)+' − '+name(y)
- const group=(label,items)=>'<div class=ref-bet><b>'+label+'</b><div>'+items.join('／')+'</div></div>'
- return '<p class=sub>12/19 未明時点の参考候補：市場前順位による機械的試案。オッズ・期待値未評価、的中保証なし。馬番未確定は馬名表示。</p>'
- +group('少点数：複勝（1点）',[name(a)])
- +group('相手候補：ワイド（2点）',[pair(a,b),pair(a,c)])
- +group('組み合わせ：馬連（'+other.length+'点）',other.map(h=>pair(a,h)))
- +group('三連複（1点）',[name(a)+' − '+name(b)+' − '+name(c)])
- +'<p class=sub>見送りも選択肢。取消・出馬表・当日オッズを確認するまで購入確定しない。</p>'
+ const q=referenceFor(r),trial=makeBetPatterns(q);if(!trial)return '<p class=sub>参考順位不足のため生成保留</p>';
+ const byId=new Map(r.horses.map(h=>[h.horseId,h]));
+ if(trial.plans.some(p=>p.groups.some(g=>g.combos.some(c=>c.some(id=>!byId.has(id))))))return '<p class=sub>出走馬照合不一致のため保留</p>';
+ const chip=id=>{const h=byId.get(id),m=displayMark(r,h),label=h.no==null?h.name:h.no;return '<span class="bp-chip" style="'+frameStyle(h)+'" title="'+esc(h.name)+'"><small>'+esc(m)+'</small>'+esc(label)+'</span>'};
+ const combo=(ids,ordered)=>'<div class="bp-combo">'+ids.map(chip).join('<span class=bp-sep>'+(ordered?'→':'−')+'</span>')+'</div>';
+ const group=g=>'<div class=bp-group><div class=bp-ghead><b>'+esc(g.type)+'</b><span>'+esc(g.method)+'</span><b>'+g.combos.length+'点</b></div><div class=bp-combos>'+g.combos.map(c=>combo(c,g.ordered)).join('')+'</div></div>';
+ const plan=p=>{const selected=trial.display===p.name;return '<details class="bp-plan'+(selected?' bp-picked':'')+'"'+(selected?' open':'')+'><summary><span class=bp-name>'+esc(p.name)+(selected?'<span class=bp-badge>暫定推奨</span>':'')+'</span><span class=bp-summary>'+p.groups.map(g=>esc(g.type)+' '+g.combos.length+'点').join('・')+'</span><b class=bp-total>4点</b></summary><div class=bp-body>'+p.groups.map(group).join('')+'</div></details>'};
+ const reason=q.new?'新馬戦：正式等級未確定のため推奨保留（マトリクス候補：'+trial.candidate+'）':trial.display==='見送り'?'見送り候補（全パターンの仮想検証は継続）':'参考推奨：'+trial.display;
+ return '<div class=bp-status><b>'+esc(reason)+'</b><small>最終推奨：保留（オッズ・当日変更未確認）</small></div><div class=bp-list>'+trial.plans.map(plan).join('')+'</div><p class=bp-note>各4点・市場前参考順位の固定比較。発走前オッズは未検証。購入機能なし。馬番未確定は馬名表示。</p>';
 }
+
 function bets(){
  const r=races[race];return select(races.map(t=>t.no+'R '+esc(t.name)),race,'choose')+card('買い目候補（参考）',status(r)+refPlan(r))
 }
