@@ -379,6 +379,22 @@ details[open]>.compact-head .rchip:after{content:"−"}
  .dt-run-body{padding:4px 5px 5px}
  .dt-stat-value{font-size:12px}
 }
+ 
+nav button{flex:1 0 auto;min-width:0;padding-inline:3px}
+.w5total{display:flex;gap:10px;align-items:center;justify-content:space-between;background:white;border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:0;z-index:2;margin-bottom:10px}
+.w5total small,.w5total strong,.w5head small,.w5head strong{display:block}
+.w5total strong{font-size:20px;color:var(--nk)}
+.w5total button,.w5horse button{min-height:44px;color:var(--nk);padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:white}
+.w5leg{margin-bottom:10px;padding:8px}
+.w5head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 8px;border-bottom:1px solid var(--line)}
+.w5head small{color:var(--ink2);font-size:12px}.w5head strong{line-height:1.4}
+.w5head>b{white-space:nowrap;color:var(--nk)}
+.w5horse{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);min-height:45px}
+.w5horse:last-child{border:0}
+.w5horse label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px;font-size:14px;cursor:pointer}
+.w5horse input{width:20px;height:20px;flex:none;accent-color:var(--nk)}
+.w5horse button{flex:none;font-size:12px}
+@media(max-width:410px){nav button{font-size:10.5px;padding-inline:1px}}@media(max-width:380px){.w5total strong{font-size:18px}}
  </style>
 <header><div class=flex><b>週末チェック きんぐ競馬</b><span class=flex><small id=mode></small><button class=icon-btn id=searchBtn aria-label="馬名・レース名で検索" aria-expanded="false" onclick="toggleSearch()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></span></div></header><div class=searchrow id=searchRow><div><input id=searchInput type=search placeholder="馬名・レース名で検索" aria-label="検索" oninput="setQuery(this.value)"></div></div><div style="background:white"><nav></nav></div><main></main><dialog></dialog>
-<script src="weekend.js?v=1218b"></script><script src="20261219_chukyo.js?v=1218b"></script><script src="20261219_hanshin.js?v=1218b"></script><script src="20261219_nakayama.js?v=1218b"></script><script src="20261220_chukyo.js?v=1218b"></script><script src="20261220_hanshin.js?v=1218b"></script><script src="20261220_nakayama.js?v=1218b"></script><script>initializeWeekend()</script><script src="ui.js?v=1218compact2"></script></html>
+<script src="weekend.js?v=1218friday1"></script><script src="20261219_chukyo.js?v=1218friday1"></script><script src="20261219_hanshin.js?v=1218friday1"></script><script src="20261219_nakayama.js?v=1218friday1"></script><script src="20261220_chukyo.js?v=1218friday1"></script><script src="20261220_hanshin.js?v=1218friday1"></script><script src="20261220_nakayama.js?v=1218friday1"></script><script>initializeWeekend()</script><script src="ui.js?v=1218friday1"></script></html>
