@@ -47,6 +47,21 @@ const raceClass=r=>{let c=r.class??r['クラス']??r.raceClass??r.race_class??r.
  if(String(r.name||'').includes(c))return ''
  return ' <span class=rclass>（'+esc(c)+'）</span>'}
 const raceTitle=r=>esc(r.name)+raceClass(r)
+/* 一覧専用の略記。原レース名・クラスは保持し、検索・詳細・印刷には原名を使用。 */
+const compactRaceName=r=>String(r.name||'').replace(/^第\d+回(?=ターコイズステークス)/,'').replace(/ターコイズステークス/,'ターコイズS ').replace(/GIII/g,'GⅢ').replace(/2026ヤングジョッキーズシリーズファイナルラウンド中京第([12])戦/,'YJSファイナル中京 第$1戦').replace(/\s+/g,' ').trim()
+const compactRaceClass=r=>{
+ let c=r.class??r['クラス']??r.raceClass??r.race_class??r.gradeClass??r['条件']??''
+ if(c&&typeof c==='object')c=c.value??c.name??''
+ c=String(c).trim()
+ if(!c||['未取得','未判定','未接続','未設定','―'].includes(c))return ''
+ const name=String(r.name||'')
+ if(c.startsWith(name)&&name)c=c.slice(name.length)
+ c=c.replace(/オープン/g,'OP').replace(/[（(［\[]([^）)］\]]+)[）)］\]]/g,'・$1・').replace(/\s+/g,'・').replace(/・+/g,'・').replace(/^・|・$/g,'')
+ // 牝・若手騎手など、括弧外の条件にも区切りを付ける。
+ return c.replace(/(クラス|未勝利|新馬|OP)(牝|牡|若手騎手)/g,'$1・$2')
+}
+const compactTrack=x=>String(x??'―').replace('ダート','ダ').replace(/\s+/g,'')
+const reviewGradeClass=g=>/^(?:S|[ABCD][+−-]?)$/.test(String(g??''))?'grade-'+String(g)[0]:'grade-none' 
 /* レース見出しから該当コース解説へ。競馬場・芝ダ・距離で対象を特定し、解説タブで該当行を開いてスクロール */
 const courseLink=(r,i)=>'<button type=button class=courselink aria-label="'+esc(r.venue)+' '+esc(r.track)+' のコース解説を開く" onclick="event.preventDefault();event.stopPropagation();openCourse('+i+')">コース解説 ›</button>'
 function openCourse(i){const r=races[i];if(!r)return
@@ -54,7 +69,8 @@ function openCourse(i){const r=races[i];if(!r)return
  cv=r.venue;cs=m?m[1]:'all';courseTarget=m?{venue:r.venue,surface:m[1],distance:+m[2]}:null
  page=4;draw();window.scrollTo(0,0)}
 function listing(r,i){
-return '<details ontoggle="expand(this,'+i+')"><summary class=head><div class=rhead><span class=rleft><b class=num>'+r.no+'R</b><time>'+r.time+'</time></span><span class=rmain><strong>'+raceTitle(r)+'</strong><span class=sub><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+r.track+'</b>　'+r.horses.length+'頭　前走既存回顧 '+r.horses.filter(h=>h.latestReview===true).length+'/'+r.horses.length+'</span>'+status(r)+'</span><span class=rmeta><span class="rchip'+(results[r.id]?' done':'')+'">'+(results[r.id]?'結果済':'発走前')+'</span>'+courseLink(r,i)+'</span></div></summary><div></div></details>'
+ const count=r.horses.length,reviewed=r.horses.filter(h=>h.latestReview===true).length,condition=compactRaceClass(r),done=!!results[r.id]
+ return '<details ontoggle="expand(this,'+i+')"><summary class="head compact-head"><div class=rhead><span class=rleft><b class=num>'+r.no+'R</b><time>'+esc(r.time)+'</time></span><span class=rmain><strong title="'+esc(r.name)+'">'+esc(compactRaceName(r))+'</strong>'+(condition?'<span class=rcondition title="'+esc(r.class??'')+'">'+esc(condition)+'</span>':'')+'<span class=rdata><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+esc(compactTrack(r.track))+'</b><span>'+count+'頭</span><span title="前走の既存回顧掲載頭数">回顧 '+reviewed+'/'+count+'</span></span><span class=rbottom>'+status(r)+courseLink(r,i)+'</span></span><span class=rmeta><span class="rchip'+(done?' done':'')+'" aria-label="'+(done?'結果済':'発走前')+'">'+(done?'結果済':'')+'</span></span></div></summary><div></div></details>'
 }
 let races
 function expand(el,i){
@@ -144,15 +160,15 @@ function agariCell(t,a){
 function runBlock(t){
  const a=reviews[t.runId],parts=dtReviewParts(a),ag=agariCell(t,a),fin=t.着順
  const grade=a?String(a.grade??'―'):(t.reviewStatus||'未回顧')
- const gradeClass=a&&/^[SABCD][+-]?$/.test(grade)?'grade-'+grade[0]:'grade-none'
- const label=[dtRaceLabel(t),t.馬場].filter(Boolean).join('・')
+ const gradeClass=a?reviewGradeClass(grade):'grade-none'
+ const label=[dtRaceLabel(t),t.馬場?'馬場 '+t.馬場:'馬場 ―'].filter(Boolean).join('・')
  const finHtml=fin==null?dtMiss:'<b class="dt-fin '+(fin===1?'f1':fin===2?'f2':fin===3?'f3':'')+'">'+esc(fin)+'</b><small>着</small>'
- const cells=[['人気',dtVal(t.人気)],['頭数',dtVal(t.頭数)],['着差 (秒)',dtDecimal(t.着差)],['上がり (秒・順位)',ag.html],['タイム',dtVal(t.タイム)],['通過',dtVal(t.通過)],['騎手',dtVal(t.騎手)],['斤量 (kg)',dtDecimal(t.斤量)]]
+ const cells=[['人気',dtVal(t.人気)],['頭数',dtVal(t.頭数)],['着差',dtDecimal(t.着差)==='―'?'―':dtDecimal(t.着差)+'秒'],['上がり',ag.html],['タイム',dtVal(t.タイム)],['通過',dtVal(t.通過)],['騎手',dtVal(t.騎手)],['斤量',dtDecimal(t.斤量)]]
  const field=([k,v])=>'<div class=dt-stat><span class=dt-stat-label>'+esc(k)+'</span><b class=dt-stat-value>'+v+'</b></div>'
- return '<article class=dt-run><div class=dt-run-head><div class=dt-run-title><b>'+esc(dtShortDate(t.date).replace('ダート','ダ'))+'</b>'+(label?'<div class=dt-run-label>'+esc(label)+'</div>':'')+'</div><span class=dt-finwrap>'+finHtml+'</span></div>'
+ return '<article class=dt-run><div class=dt-run-head><div class=dt-run-title><b>'+esc(dtShortDate(t.date).replace(/ダート\s*/,'ダ').replace(/芝\s+(?=\d)/,'芝'))+'</b>'+(label?'<div class=dt-run-label>'+esc(label)+'</div>':'')+'</div><span class=dt-finwrap>'+finHtml+'</span></div>'
  +'<div class=dt-run-body><div class=dt-grid>'+join(cells,field)+'</div>'
- +'<div class=dt-rating><span>指数 <b>'+dtVal(t.能力指数)+'</b></span><span>レベル <b>'+dtVal(t.レースレベル)+'</b></span><span>回顧 <b class="'+gradeClass+'">'+esc(grade)+'</b>'+(a?' <small>既存</small>':'')+'</span></div>'
- +(a?'<div class=dt-review><b class=dt-review-label>レース回顧</b><p>'+esc(parts.body||'―')+'</p>'+(parts.next?'<div class=dt-next-block><b>'+esc(parts.nextLabel)+'（当時の既存回顧）</b><p>'+esc(parts.next)+'</p></div>':'')+(parts.facts?'<details class=dt-facts><summary>公式記録（回顧原票の記載）</summary><p>'+esc(parts.facts)+'</p></details>':'')+'</div>':'')
+ +'<div class=dt-rating><span>能力指数 <b>'+dtVal(t.能力指数)+'</b></span><span>レースLv <b>'+dtVal(t.レースレベル)+'</b></span><span>回顧 <b class="'+gradeClass+'">'+esc(grade)+'</b>'+(a?' <small>既存</small>':'')+'</span></div>'
+ +(a?'<div class=dt-review><b class=dt-review-label>レース回顧</b><p>'+esc(parts.body||'―')+'</p>'+(parts.next?'<div class=dt-next-block><b>'+esc(parts.nextLabel)+'（当時の既存回顧）</b><p>'+esc(parts.next)+'</p></div>':'')+(parts.facts?'<details class=dt-facts><summary>公式記録（回顧原票の記載）</summary><p>'+esc(parts.facts)+'</p></details>':'')+((parts.next||parts.facts)?'<details class=dt-original><summary>回顧原文</summary><p>'+esc(a.note??'')+'</p></details>':'')+'</div>':'')
  +'<div class=dt-source>戦績：'+esc(t.source||'未確認')+(t.agariSource?'／上がり：'+esc(t.agariSource):'')+(ag.reference?'／※順位：既存回顧原票記載（参考）':'')+(a?'／既存回顧 '+esc(a.created):'')+'</div></div></article>'
 }
 function horse(i,n){
@@ -160,10 +176,10 @@ const r=races[i],h=r.horses.find(t=>t.slot===n),dlg=$('dialog')
 const total=score(h.scores[4]),totalCls='rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)
 const pros=r.pros?.startsWith(h.no+'番')?r.pros:null,cons=r.cons?.startsWith(h.no+'番')?r.cons:null
 if(!h)return;const reviewed=h.runs.filter(t=>reviews[t.runId]).length
-dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">閉じる ×</button></div><div class=dt-body>'
-+'<div class=dt-sub>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+raceTitle(r)+'・'+esc(r.track)+'／'+esc(riderFull(h))+' '+fmtW(h.weight)+'／総合力 <b class="dt-total '+totalCls+'">'+(total??'―')+'</b> '+dtMark(h)+'</div>'
-+'<h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+raceTitle(r)+'・'+esc(r.track)+'</span></h3>'
-+'<table class=dt-eval><colgroup><col style="width:18%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:19%"><col style="width:17%"></colgroup><tr><th>騎手<br>斤量<span class=u>(kg)</span></th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
+dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">×</button></div><div class=dt-body>'
+
++'<h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+(compactRaceClass(r)?'（'+esc(compactRaceClass(r))+'）':'')+'・'+esc(compactTrack(r.track))+'</span></h3>'
++'<table class=dt-eval><colgroup><col style="width:18%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:19%"><col style="width:17%"></colgroup><tr><th>騎手<br>斤量</th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
 + '<tr><td>'+esc(riderFull(h))+'<br>'+fmtW(h.weight)+'</td>'
 +'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??dtMiss)+'</td>'
 +join(h.scores.slice(1,4),x=>'<td>'+signed(x)+'</td>')
@@ -177,7 +193,7 @@ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.nam
 +'<div class=dt-memo><b>'+esc(h.status)+'</b><p>'+esc(h.age)+'／'+esc(h.trainer)+'</p>'+(h.statusNote?'<p>'+esc(h.statusNote)+'</p>':'')+'</div>'+(h.nextMemo?'<div class=dt-memo><b>今回の回顧更新メモ（参考・枠順確定前）</b><p>'+esc(h.nextMemo.category)+'／'+esc(h.nextMemo.status)+'</p><p>'+esc(h.nextMemo.note)+'</p><small>'+esc(h.nextMemo.caution)+'</small></div>':'')+'<h3 class=dt-sec>近走<span>接続できた過去走（最大3走）</span></h3><div class=dt-count>'+(h.runs.length?'接続 '+h.runs.length+'走のうち <b>既存回顧掲載 '+reviewed+'走</b>／その他 '+(h.runs.length-reviewed)+'走':'過去走の掲載なし')+'</div>'
 +join(h.runs,runBlock)
 +fold('データ出典',rows({レース:r.id,馬:h.horseId,取得:r.at,版:r.version})+'<p><a href="'+esc(r.source)+'" target="_blank" rel="noopener">JRA出馬表</a></p>')+'</div>'
-dlg.tabIndex=-1;dlg.showModal();dlg.scrollTop=0;dlg.focus({preventScroll:true})
+dlg.tabIndex=-1;dlg.showModal();dlg.focus({preventScroll:true});dlg.scrollTop=0;requestAnimationFrame(()=>{if(dlg.open)dlg.scrollTop=0})
 }
 const metrics=(keys,data={})=>join(keys.split(' '),k=>row(k,data[k]))
 function bets(){
@@ -277,7 +293,7 @@ $('nav').innerHTML=buttons(tabs,page,'tabTo')
 const banner='<p class=entry-notice>12/17 木曜取得版｜枠順・馬番未発表、取消・騎手変更未確認。既存回顧は参考表示。正式採点は未実施。</p>'
 $('main').innerHTML=(page<3?'<div class=date-select>'+pick(['12/19 土','12/20 日'],day,'setDay')+'</div><div class=flex><h2>'+esc(venues[v])+'</h2>'+pick(venues,v,'venue')+'</div>'+banner:'<h2>'+tabs[page]+'</h2>')+[
 ()=>{let {venue,date,天候,芝,ダート,クッション値,芝含水率,ダート含水率,...rest}=m;return card(venue+'競馬場',rows({平地レース数:races.length,出走頭数:races.reduce((n,r)=>n+r.horses.length,0),天候,芝,ダート,クッション値,芝含水率,ダート含水率}))+card('馬場傾向・変更情報',rows(rest))},
-()=>{const shown=races.map((r,i)=>[r,i]).filter(([r])=>!query||r.name.includes(query)||r.horses.some(h=>h.name.includes(query)));return '<section>'+(shown.length?join(shown,([r,i])=>listing(r,i)):'<p class=sub>「'+esc(query)+'」に一致するレース・馬はありません</p>')+'</section><small>馬名順（馬番未発表）／回顧数＝接続過去走中の既存回顧掲載数</small>'},bets,research,courses][page]()
+()=>{const shown=races.map((r,i)=>[r,i]).filter(([r])=>!query||r.name.includes(query)||r.horses.some(h=>h.name.includes(query)));return '<section>'+(shown.length?join(shown,([r,i])=>listing(r,i)):'<p class=sub>「'+esc(query)+'」に一致するレース・馬はありません</p>')+'</section><small>馬名順（馬番未発表）／一覧の回顧＝前走回顧済み頭数／出馬表の回顧数＝接続過去走中の既存回顧掲載数</small>'},bets,research,courses][page]()
 if(page===4&&courseTarget){const el=document.getElementById('course-target')
  if(el){const btn=el.querySelector('.course-head');if(btn&&btn.getAttribute('aria-expanded')!=='true')toggleCourse(btn)
   requestAnimationFrame(()=>el.scrollIntoView({block:'start'}))}}
