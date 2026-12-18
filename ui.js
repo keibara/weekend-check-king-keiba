@@ -96,7 +96,7 @@ $('#list'+i).innerHTML='<div class=table><div class=sort>'+label('馬名',-1)+'<
 /* 個別馬詳細: 読みやすさ重視・表形式・情報漏れなし。基本は成績（競馬新聞の戦績欄イメージ）。
    欠測・未判定は「―」に統一し、データにない項目は推測で埋めず「―」で器だけ示す */
 const dtMiss='<span class=miss>―</span>'
-const dtVal=x=>x==null||x===''||['未取得','未判定','未接続'].includes(x)?'―':esc(x)
+const dtVal=x=>x==null||x===''||['未取得','未判定','未接続','未確認','未設定'].includes(x)?'―':esc(x)
 const dtMark=h=>'<span class="dt-mark '+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+esc(h.mark||'―')+'</span>'
 /* 脚質バー: 既存サイト風の淡い地色＋濃い文字でバー内に「逃15」のように表示。0%はバーの下に小さく */
 const stylePale=[['#f3d9d3','#c2410c'],['#f7e8c8','#b45309'],['#d3ece8','#0f766e'],['#dbeafe','#1d4ed8'],['#ede9fe','#6d28d9']]
@@ -107,36 +107,53 @@ return '<div class=dt-stylebar role=img aria-label="脚質割合 '+join(styles,(
 +join(h.dist,(x,j)=>x?'<span style="width:'+x+'%;background:'+stylePale[j][0]+';color:'+stylePale[j][1]+'" title="'+styles[j]+' '+x+'%">'+styles[j][0]+x+'</span>':'')
 +'</div>'+(zeros?'<div class=dt-stylezero>'+zeros+'</div>':'')
 }
-/* 近走の単位は見出し側に付け、セル内は数字のみで列を揃える。上がりは「34.5（1位）」形式。
-   順位はデータにある場合のみ表示し、なければ推測せず「（―）」とする */
-const dtUnit=(x,u)=>{const v=dtVal(x);if(v==='―')return v;const str=String(x);return esc(str.endsWith(u)?str.slice(0,-u.length):str)}
-function agariCell(t){
-const raw=t.上がり
-if(raw==null||raw===''||['未取得','未判定','未接続'].includes(raw))return '―'
-const str=String(raw),m=str.match(/\d+(?:\.\d+)?/)
-if(!m||Number(m[0])<25||Number(m[0])>70)return '―'
-const inStr=str.match(/[（(](\d+)位[）)]/)
-let rank=t.上がり順位??t.上がり位??t.後3F順位??t.agariRank??t.last3fRank??(inStr?inStr[1]:null)
-if(rank===''||['未取得','未判定','未接続','未確認'].includes(rank))rank=null
-return '<span class=dt-agari>'+m[0]+'</span><span class=dt-rank>（'+(rank==null?'―':esc(rank)+'位')+'）</span>'
+/* 馬詳細・戦績カード。表示専用：入力・配点・原本は変更しない。 */
+const dtShortDate=x=>String(x??'―').replace(/^(20\d{2})-(\d{2})-(\d{2})/,(_,y,m,d)=>y.slice(2)+'/'+m+'/'+d)
+const dtDecimal=x=>{const v=dtVal(x);if(v==='―'||v==='未確認')return '―';const raw=String(x).replace(/秒|kg$/g,'').trim();return /^-?\d+$/.test(raw)?esc(raw+'.0'):esc(raw)}
+function dtRaceLabel(t){
+ const n=String(t.レース名??'').trim(),c=String(t.クラス??'').trim()
+ const norm=x=>x.replace(/\s/g,'').replace(/(?:3歳以上|4歳以上|2歳|3歳)/g,'')
+ return n&&c?(norm(n)===norm(c)||n.includes(c)?n:c.includes(n)?c:n+'・'+c):(n||c)
+}
+function dtReviewParts(a){
+ const raw=String(a?.note??'').trim()
+ const m=raw.match(/(?:^|(?<=[。\n])\s*)(次走(?:での扱い|仮説|評価|条件|の評価|注目|見解))[：:]\s*/);
+ const pos=m?m.index:raw.length
+ let body=raw.slice(0,pos).trim(),next=m?raw.slice(pos+m[0].length).trim():'',facts=''
+ const f=body.match(/^((?:公式記録|JRA公式)[：:]\s*[^。\n]+[。\n]+)\s*([\s\S]+)$/)
+ if(f){facts=f[1].trim();body=f[2].trim()}
+ return {raw,body,next,nextLabel:m?.[1]||'',facts}
+}
+function agariCell(t,a){
+ const raw=String(t.上がり??'').trim()
+ const m=raw.match(/^(\d+(?:\.\d+)?)(?:秒)?(?:\s*[（(](\d+)位(タイ)?[）)])?$/)
+ if(!m||Number(m[1])<25||Number(m[1])>70)return {html:'―',reference:false}
+ let rank=t.上がり順位??t.上がり位??t.後3F順位??t.agariRank??t.last3fRank??(m[2]?m[2]+(m[3]||''):null)
+ let ref=false
+ const valid=x=>/^\d+(?:位)?(?:タイ)?$/.test(String(x??''))&&Number.parseInt(x)>0&&(!Number(t.頭数)||Number.parseInt(x)<=Number(t.頭数))
+ if(!valid(rank)){
+  rank=null
+  // 明示された公式記録の先頭文のみ。上がり値が戦績欄と一致した場合に原票記載を参考表示。
+  const fact=String(a?.note??'').match(/^(?:公式記録|JRA公式)[：:]\s*([^。\n]+)/)?.[1]||''
+  const q=fact.match(/(?:上[がり]*り?|後3F)\s*(\d+(?:\.\d+)?)\s*(?:秒)?\s*[（(](\d+)位(タイ)?[）)]/)
+  if(q&&Number(q[1])===Number(m[1])&&valid(q[2])){rank=q[2]+(q[3]||'');ref=true}
+ }
+ const label=rank==null?'―':String(rank).replace(/(\d+)(?:位)?(タイ)?$/,'$1位$2')+(ref?'※':'')
+ return {html:'<span class=dt-agari>'+dtDecimal(m[1])+'</span><span class=dt-rank>（'+esc(label)+'）</span>',reference:ref}
 }
 function runBlock(t){
-const a=reviews[t.runId]
-const p=String(t.date||'').split(' ')
-const head=String(t.date||'―')
-const fin=t.着順
-const finHtml=fin==null?dtMiss:'<b class="dt-fin '+(fin===1?'f1':fin===2?'f2':fin===3?'f3':'')+'">'+fin+'</b><small>着</small>'
-const riderW=[t.騎手,t.斤量==null?'':fmtW(t.斤量)].filter(x=>x!=null&&x!=='').map(esc).join('<br>')
-const cells=[t.人気==null?'―':esc(t.人気),dtVal(t.頭数),dtUnit(t.着差,'秒'),dtVal(t.タイム),agariCell(t),dtVal(t.通過),riderW||'―']
-const grade=a?'既存 '+a.grade:(t.reviewStatus||'未回顧')
-const gradeCls=!a?'chip-none':'chip-done'
-return '<div class=dt-run><div class=dt-run-head><b>'+esc(head)+(t.クラス?'（'+esc(t.クラス)+'）':'')+(t.レース名?' '+esc(t.レース名):'')+'</b><span class=dt-finwrap>'+finHtml+'</span></div>'
-+'<table class=dt-nums><colgroup><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:14%"><col style="width:21%"><col style="width:14%"><col style="width:19%"></colgroup><tr>'+join(['人気','頭数','着差<br><span class=u>(秒)</span>','タイム','上がり<br><span class=u>(秒・順位)</span>','通過','騎手<br>斤量<span class=u>(kg)</span>'],x=>'<th>'+x+'</th>')+'</tr><tr>'+join(cells,x=>'<td>'+x+'</td>')+'</tr></table>'
-+'<div class=dt-chips><span class="chip chip-idx">指数 '+dtVal(t.能力指数)+'</span><span class="chip chip-lv">レベル '+dtVal(t.レースレベル)+'</span>'
-+(t.馬場?'<span class="chip chip-lv">馬場 '+esc(t.馬場)+'</span>':'')
-+'<span class="chip '+gradeCls+'">回顧 '+esc(grade)+'</span></div>'
-+(a?'<div class=dt-note>'+esc(a.note||'―')+'<small class=dt-next>　既存回顧 '+esc(a.created)+'</small></div>':'')+'<small class=sub>戦績：'+esc(t.source||'未確認')+(t.agariSource?'／上がり：'+esc(t.agariSource):'')+'</small>'
-+'</div>'
+ const a=reviews[t.runId],parts=dtReviewParts(a),ag=agariCell(t,a),fin=t.着順
+ const grade=a?String(a.grade??'―'):(t.reviewStatus||'未回顧')
+ const gradeClass=a&&/^[SABCD][+-]?$/.test(grade)?'grade-'+grade[0]:'grade-none'
+ const label=[dtRaceLabel(t),t.馬場].filter(Boolean).join('・')
+ const finHtml=fin==null?dtMiss:'<b class="dt-fin '+(fin===1?'f1':fin===2?'f2':fin===3?'f3':'')+'">'+esc(fin)+'</b><small>着</small>'
+ const cells=[['人気',dtVal(t.人気)],['頭数',dtVal(t.頭数)],['着差 (秒)',dtDecimal(t.着差)],['上がり (秒・順位)',ag.html],['タイム',dtVal(t.タイム)],['通過',dtVal(t.通過)],['騎手',dtVal(t.騎手)],['斤量 (kg)',dtDecimal(t.斤量)]]
+ const field=([k,v])=>'<div class=dt-stat><span class=dt-stat-label>'+esc(k)+'</span><b class=dt-stat-value>'+v+'</b></div>'
+ return '<article class=dt-run><div class=dt-run-head><div class=dt-run-title><b>'+esc(dtShortDate(t.date).replace('ダート','ダ'))+'</b>'+(label?'<div class=dt-run-label>'+esc(label)+'</div>':'')+'</div><span class=dt-finwrap>'+finHtml+'</span></div>'
+ +'<div class=dt-run-body><div class=dt-grid>'+join(cells,field)+'</div>'
+ +'<div class=dt-rating><span>指数 <b>'+dtVal(t.能力指数)+'</b></span><span>レベル <b>'+dtVal(t.レースレベル)+'</b></span><span>回顧 <b class="'+gradeClass+'">'+esc(grade)+'</b>'+(a?' <small>既存</small>':'')+'</span></div>'
+ +(a?'<div class=dt-review><b class=dt-review-label>レース回顧</b><p>'+esc(parts.body||'―')+'</p>'+(parts.next?'<div class=dt-next-block><b>'+esc(parts.nextLabel)+'（当時の既存回顧）</b><p>'+esc(parts.next)+'</p></div>':'')+(parts.facts?'<details class=dt-facts><summary>公式記録（回顧原票の記載）</summary><p>'+esc(parts.facts)+'</p></details>':'')+'</div>':'')
+ +'<div class=dt-source>戦績：'+esc(t.source||'未確認')+(t.agariSource?'／上がり：'+esc(t.agariSource):'')+(ag.reference?'／※順位：既存回顧原票記載（参考）':'')+(a?'／既存回顧 '+esc(a.created):'')+'</div></div></article>'
 }
 function horse(i,n){
 const r=races[i],h=r.horses.find(t=>t.slot===n),dlg=$('dialog')
