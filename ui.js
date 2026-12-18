@@ -205,6 +205,7 @@ function openHorseDetail(dlg){
  const nav=document.createElement('div');nav.className='dt-nav'
  nav.innerHTML='<button type=button aria-label="前の馬" onclick="horseStep(-1)" '+(pos<=0?'disabled':'')+'>‹ 前の馬</button><span aria-live=polite>'+(pos+1)+' / '+order.length+'</span><button type=button aria-label="次の馬" onclick="horseStep(1)" '+(pos>=order.length-1?'disabled':'')+'>次の馬 ›</button>'
  head.append(nav)
+ initScoreDetail(dlg)
  if(!dlg.dataset.horseNav){
   dlg.dataset.horseNav='1';let start=null
   dlg.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a,summary,input,select,textarea')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true})
@@ -216,7 +217,7 @@ function openHorseDetail(dlg){
 }
 function debutDetail(r,h,dlg){
  const d=debutView(r,h)
- dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">×</button></div><div class=dt-body><h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'</span></h3><table class=dt-eval><tr><th>騎手・斤量</th>'+join(debutHeads,x=>'<th>'+x+'</th>')+'<th>総合力</th><th>印</th></tr><tr><td>'+esc(riderFull(h))+'<br>'+esc(fmtW(h.weight))+'</td>'+join(d.parts,x=>'<td>'+fmtScore(x)+'</td>')+'<td>'+fmtScore(d.total)+'</td><td>'+esc(d.mark)+'</td></tr></table><p class=entry-notice>新馬戦：参考指数（12/19未明）。産駒・厩舎・騎手の部分成績と調教ラベルを試算し、不足分は参考指数だけ中間値（50%）とした。正式等級・能力・市場点は未算出。利用できた配点割合 '+d.coverage+'%。</p>'+(h.basic?'<div class=dt-memo><p>血統：父 '+esc(h.basic.sire||'―')+'／母 '+esc(h.basic.dam||'―')+'（母父 '+esc(h.basic.damsire||'―')+'）</p>'+(h.basic.training?'<p>調教評価（土曜取得・部分情報）：'+esc(h.basic.training)+'</p>':'')+'</div>':'')+'<div class=dt-memo><p>'+esc(h.age)+'／'+esc(h.trainer)+'</p></div>'+fold('データ出典',rows({レース:r.id,馬:h.horseId,取得:r.entryAt??r.at,版:r.entryVersion??r.version}))+'</div>'
+ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">×</button></div><div class=dt-body><h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'</span></h3>'+scoreDetailTable(r,h)+(h.basic?'<div class=dt-memo><p>血統：父 '+esc(h.basic.sire||'―')+'／母 '+esc(h.basic.dam||'―')+'（母父 '+esc(h.basic.damsire||'―')+'）</p>'+(h.basic.training?'<p>調教評価（土曜取得・部分情報）：'+esc(h.basic.training)+'</p>':'')+'</div>':'')+'<div class=dt-memo><p>'+esc(h.age)+'／'+esc(h.trainer)+'</p></div>'+fold('データ出典',rows({レース:r.id,馬:h.horseId,取得:r.entryAt??r.at,版:r.entryVersion??r.version}))+'</div>'
  openHorseDetail(dlg)
 }
 function horse(i,n,explicitRace){
@@ -229,12 +230,7 @@ if(!h)return;const reviewed=h.runs.filter(t=>reviews[t.runId]).length
 dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">×</button></div><div class=dt-body>'
 
 +'<h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+(compactRaceClass(r)?'（'+esc(compactRaceClass(r))+'）':'')+'・'+esc(compactTrack(r.track))+'</span></h3>'
-+'<table class=dt-eval><colgroup><col style="width:18%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:19%"><col style="width:17%"></colgroup><tr><th>騎手<br>斤量</th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
-+ '<tr><td>'+esc(riderFull(h))+'<br>'+fmtW(h.weight)+'</td>'
-+'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])==null?dtMiss:fmtScore(score(h.scores[0])))+'</td>'
-+join(h.scores.slice(1,4),x=>'<td>'+signed(x)+'</td>')
-+'<td class="dt-total '+totalCls+'">'+(total==null?dtMiss:fmtScore(total))+'</td><td>'+dtMark(h)+'</td></tr></table>'
-+(h.basic?'<p class=entry-notice>基本情報（部分値）：クラス基準 '+(h.basic.classBase??'―')+'（正式レースレベル未確認）。総合内訳（暫定・市場点未加算）：能力 '+fmtScore(h.basic.ability)+'＋回顧（投入分） '+(h.basic.reviewUsed==null?'0（未投入・加算なし）':fmtScore(h.basic.reviewUsed))+'＋条件 '+fmtScore(h.basic.condition)+'＝市場前総合 '+fmtScore(h.basic.preMarket)+(h.basic.preRank?'（暫定順位 '+h.basic.preRank+'位）':'')+'。参考回顧点 '+(h.basic.reviewRef==null?'―':fmtScore(h.basic.reviewRef))+'（旧等級由来・総合未加算）。印は暫定順位（△4〜6位）による暫定印（正式印ではない）。市場点は保留。</p>':'')
++scoreDetailTable(r,h)
 +'<h3 class=dt-h>脚質（接続過去走）'+(h.style!=null?'<span class=dt-mainstyle>主：'+styles[h.style]+'</span>':'')+'</h3>'+styleBar(h)
 +((!pros&&!cons&&!(h.basis||[]).some(b=>b&&b!=='未判定'))?'<table class=dt-materials><tr><td class="dt-lab lab-basis">好材料・懸念・根拠</td><td>未登録</td></tr></table>':'<table class=dt-materials>'
 +'<tr><td class="dt-lab lab-pros">好材料</td><td>'+(pros?esc(pros):dtMiss)+'</td></tr>'
