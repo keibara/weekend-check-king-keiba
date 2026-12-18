@@ -14,5 +14,6 @@ function initializeWeekend(){
    for(const t of h.runs)if(t.review){reviews[t.runId]=t.review;delete t.review}
   }
  }
+ if(typeof applyBasicInfo==='function')applyBasicInfo()
  freeze(pre);freeze(reviews)
 }
