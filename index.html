@@ -399,11 +399,10 @@ nav button{flex:1 0 auto;min-width:0;padding-inline:3px}
 .w5open strong{font-size:14px;white-space:nowrap}
 .w5arrow:after{content:"▾"}.w5open[aria-expanded=true] .w5arrow:after{content:"▴"}
 .w5count{font-size:13px;text-align:right;white-space:nowrap}
-.w5chips{display:flex;gap:4px;overflow-x:auto;min-width:0;scrollbar-width:thin;overscroll-behavior-x:contain;padding-bottom:3px}
-.w5chip{flex:0 0 calc((100% - 12px)/4);min-width:36px;min-height:46px;border-radius:6px;background:var(--chip);padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
-.w5chip small{font-size:11px;color:var(--ink2)}.w5chip b{font-size:17px}
+.w5chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}
+.w5chip{min-width:0;min-height:44px;border-radius:6px;background:var(--chip);padding:2px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;white-space:nowrap;overflow:hidden}
+.w5chip small{font-size:12px;color:var(--ink2);white-space:nowrap}.w5chip b{font-size:12.5px;white-space:nowrap}
 .w5chip.selected,.w5chip.selected:hover{background:#176548;color:#fff}.w5chip.selected small{color:#fff}
-.w5chip.nonum{flex-basis:calc((100% - 8px)/3);min-width:62px}.w5chip.nonum b{font-size:10px;overflow-wrap:anywhere}
 .w5meta{margin-top:5px}.w5meta .stats{justify-content:space-between;gap:5px}
 .w5panel{margin-top:8px}
 .w5detailrow{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line)}
@@ -411,7 +410,7 @@ nav button{flex:1 0 auto;min-width:0;padding-inline:3px}
 .w5detailrow input{width:18px;height:18px;accent-color:#176548;justify-self:center}
 .w5clear{width:100%;border:1px solid var(--line);border-radius:8px}
 @media(max-width:410px){nav button{font-size:10.5px;padding-inline:1px}.w5detailrow .horse{grid-template-columns:30px minmax(0,1fr) repeat(4,10%) 38px 26px}.w5detailrow .horse strong{padding-inline:3px;gap:3px}}
-@media(max-width:380px){.w5total strong{font-size:16px}.w5head{grid-template-columns:62px minmax(0,1fr) 30px;gap:3px}.w5chip{min-width:31px}.w5open strong{font-size:13px}.w5count{font-size:12px}.w5list{padding-inline:5px}}
+@media(max-width:380px){.w5total strong{font-size:16px}.w5head{grid-template-columns:62px minmax(0,1fr) 30px;gap:3px}.w5chip b{font-size:11.5px}.w5open strong{font-size:13px}.w5count{font-size:12px}.w5list{padding-inline:5px}}
  /* Mobile horse inspection: vertical scrolling plus intentional horizontal gestures. */
 dialog{touch-action:pan-y pinch-zoom;overflow-x:hidden}
 .dt-head{flex-wrap:wrap;gap:4px 8px}
@@ -435,7 +434,7 @@ dialog{touch-action:pan-y pinch-zoom;overflow-x:hidden}
 }
 </style>
 <header><div class=flex><b>週末チェック きんぐ競馬</b><span class=flex><small id=mode></small><button class=icon-btn id=searchBtn aria-label="馬名・レース名で検索" aria-expanded="false" onclick="toggleSearch()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></span></div></header><div class=searchrow id=searchRow><div><input id=searchInput type=search placeholder="馬名・レース名で検索" aria-label="検索" oninput="setQuery(this.value)"></div></div><div style="background:white"><nav></nav></div><main></main><dialog></dialog>
-<script src="weekend.js?v=1218friday1"></script><script src="20261219_chukyo.js?v=1218friday1"></script><script src="20261219_hanshin.js?v=1218friday1"></script><script src="20261219_nakayama.js?v=1218friday1"></script><script src="20261220_chukyo.js?v=1218friday1"></script><script src="20261220_hanshin.js?v=1218friday1"></script><script src="20261220_nakayama.js?v=1218friday1"></script><script src="basic_info.js?v=1219fix2"></script><script src="run_info.js?v=1218run1"></script><script>initializeWeekend()</script><script src="ui.js?v=1219win5"></script>
+<script src="weekend.js?v=1218friday1"></script><script src="20261219_chukyo.js?v=1218friday1"></script><script src="20261219_hanshin.js?v=1218friday1"></script><script src="20261219_nakayama.js?v=1218friday1"></script><script src="20261220_chukyo.js?v=1218friday1"></script><script src="20261220_hanshin.js?v=1218friday1"></script><script src="20261220_nakayama.js?v=1218friday1"></script><script src="basic_info.js?v=1219fix2"></script><script src="run_info.js?v=1218run1"></script><script>initializeWeekend()</script><script src="ui.js?v=1219win5grid"></script>
 <style>
 #pullRefresh{position:fixed;top:0;left:50%;transform:translate(-50%,-60px);z-index:50;background:var(--nk);color:#fff;font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:0 0 10px 10px;box-shadow:0 2px 8px rgba(15,23,42,.3);transition:transform .15s ease;pointer-events:none}
 #lastUpdated{max-width:890px;margin:auto;padding:6px 16px 0;text-align:right;color:var(--ink2);font-size:12px;font-weight:700}
@@ -464,7 +463,7 @@ dialog{touch-action:pan-y pinch-zoom;overflow-x:hidden}
 <div id=pullRefresh>↓ 引っ張って更新</div>
 <script>
 (function(){
-  var DATA_UPDATED="2026-12-19 02:27";
+  var DATA_UPDATED="2026-12-19 02:32";
   function fmt(d){var p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())}
   var el=document.createElement("div");el.id="lastUpdated";
   var saved=null;try{saved=sessionStorage.getItem("kingLastUpdated")}catch(e){}

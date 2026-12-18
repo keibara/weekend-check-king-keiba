@@ -350,8 +350,8 @@ function win5Totals(){
 function win5Chips(r,leg){
  const ordered=w5Ordered(r)
  // 選択馬を先頭に保持し、その他も省略しない。馬番未発表時は馬名で識別。
- const sorted=[...ordered.filter(h=>w5Picked(r,h)),...ordered.filter(h=>!w5Picked(r,h))]
- return join(sorted,h=>'<button type=button class="w5chip'+(w5Picked(r,h)?' selected':'')+(h.no==null?' nonum':'')+'" data-slot="'+h.slot+'" aria-pressed="'+w5Picked(r,h)+'" aria-label="'+esc(h.name)+' '+(w5Picked(r,h)?'選択済み':'未選択')+'" onclick="win5Toggle('+leg+','+h.slot+')"><small>'+esc(displayMark(r,h))+'</small><b>'+esc(h.no??h.name)+'</b></button>')
+ const sorted=[...ordered.filter(h=>w5Picked(r,h)),...ordered.filter(h=>!w5Picked(r,h))].slice(0,8)
+ return join(sorted,h=>'<button type=button class="w5chip'+(w5Picked(r,h)?' selected':'')+'" data-slot="'+h.slot+'" aria-pressed="'+w5Picked(r,h)+'" aria-label="'+esc(h.name)+' '+(w5Picked(r,h)?'選択済み':'未選択')+'" onclick="win5Toggle('+leg+','+h.slot+')"><small>'+esc(displayMark(r,h))+' '+(h.no??'―')+'</small><b>'+esc([...h.name].slice(0,4).join(''))+'</b></button>')
 }
 function win5Toggle(leg,slot){
  const r=win5Races()[leg],h=r?.horses.find(h=>h.slot===slot);if(h)win5Change(leg,slot,!w5Picked(r,h))
@@ -366,7 +366,7 @@ function win5Change(leg,slot,on){
  $('#w5progress').textContent=counts.filter(Boolean).length+'/5'
  const el=document.getElementById('w5count'+leg);if(el)el.textContent=counts[leg]+'頭'
  const chips=document.getElementById('w5chips'+leg)
- if(chips){const focused=chips.contains(document.activeElement),scroll=chips.scrollLeft;chips.innerHTML=win5Chips(r,leg);chips.scrollLeft=on?0:scroll;if(focused)chips.querySelector('[data-slot="'+slot+'"]')?.focus({preventScroll:true})}
+ if(chips){const focused=chips.contains(document.activeElement);chips.innerHTML=win5Chips(r,leg);if(focused)chips.querySelector('[data-slot="'+slot+'"]')?.focus({preventScroll:true})}
  const check=document.getElementById('w5check'+leg+'-'+slot);if(check)check.checked=on
 }
 function win5Horse(leg,slot){const r=win5Races()[leg];if(r)horse(0,slot,r)}
@@ -383,7 +383,7 @@ function win5(){
  const rr=win5Races(),{counts,points}=win5Totals()
  return '<p class=entry-notice>'+win5Set().notice+'</p>'
  +'<div class=w5total><div><small>選択済み</small><strong id=w5progress>'+counts.filter(Boolean).length+'/5</strong></div><div><small>組み合わせ</small><strong id=w5points>'+points.toLocaleString('ja-JP')+'点</strong></div><div><small>購入想定額</small><strong id=w5cost>'+(points*100).toLocaleString('ja-JP')+'円</strong></div></div>'
- +'<section class=w5list>'+join(rr,(r,leg)=>r?'<div class=w5leg><div class=w5head><button class=w5open id=w5open'+leg+' aria-controls=w5panel'+leg+' aria-expanded=false onclick="win5Expand('+leg+')"><small>第'+(leg+1)+'競走</small><strong>'+esc(r.venue)+r.no+'R</strong><small>'+esc(r.time)+'　<span class=w5arrow></span></small></button><div class=w5chips id=w5chips'+leg+' aria-label="馬の選択（横スクロール）">'+win5Chips(r,leg)+'</div><b class=w5count id=w5count'+leg+'>'+counts[leg]+'頭</b></div><div class=w5meta>'+status(r)+'</div><div class=w5panel id=w5panel'+leg+' hidden><p class=sub>'+esc(r.name)+'／'+esc(compactTrack(r.track))+'／'+(r.entryConfirmed?'枠順確定':'枠順未発表')+'　印順・同印は総合力順</p><div class=table>'+join(w5Ordered(r),h=>'<div class=w5detailrow><input id="w5check'+leg+'-'+h.slot+'" type=checkbox aria-label="'+esc(h.name)+'を選択" onchange="win5Change('+leg+','+h.slot+',this.checked)" '+(w5Picked(r,h)?'checked':'')+'>'+sharedHorseRow(r,h,'win5Horse('+leg+','+h.slot+')')+'</div>')+'</div></div></div>':'<div class=w5leg>第'+(leg+1)+'競走：未接続</div>')+'</section>'
+ +'<section class=w5list>'+join(rr,(r,leg)=>r?'<div class=w5leg><div class=w5head><button class=w5open id=w5open'+leg+' aria-controls=w5panel'+leg+' aria-expanded=false onclick="win5Expand('+leg+')"><small>第'+(leg+1)+'競走</small><strong>'+esc(r.venue)+r.no+'R</strong><small>'+esc(r.time)+'　<span class=w5arrow></span></small></button><div class=w5chips id=w5chips'+leg+' aria-label="馬の選択（上位8頭）">'+win5Chips(r,leg)+'</div><b class=w5count id=w5count'+leg+'>'+counts[leg]+'頭</b></div><div class=w5meta>'+status(r)+'</div><div class=w5panel id=w5panel'+leg+' hidden><p class=sub>'+esc(r.name)+'／'+esc(compactTrack(r.track))+'／'+(r.entryConfirmed?'枠順確定':'枠順未発表')+'　印順・同印は総合力順</p><div class=table>'+join(w5Ordered(r),h=>'<div class=w5detailrow><input id="w5check'+leg+'-'+h.slot+'" type=checkbox aria-label="'+esc(h.name)+'を選択" onchange="win5Change('+leg+','+h.slot+',this.checked)" '+(w5Picked(r,h)?'checked':'')+'>'+sharedHorseRow(r,h,'win5Horse('+leg+','+h.slot+')')+'</div>')+'</div></div></div>':'<div class=w5leg>第'+(leg+1)+'競走：未接続</div>')+'</section>'
  +'<button type=button class=w5clear onclick="win5Clear()">全選択解除</button><p class=sub><a href="'+win5Set().source+'" target="_blank" rel="noopener">JRA対象レース出典</a>　実投票機能なし</p>'
 }
 
