@@ -333,11 +333,13 @@ html+=join(shown,c=>{
 })
 return html+'</div>'
 }
-// JRA 2026/12/20 発売レース一覧（2026-11-01資料）で対象順を確認。
-const win5Date='2026-12-20',win5Source='https://www.jra.go.jp/kouza/yoko/2026/1220.pdf'
-const win5Ids=['202606050610','202609050610','202607040611','202606050611','202609050611']
+// JRA発売レース一覧で土日とも対象順を確認（12/19・12/20）。
+const win5Sets=[
+{date:'2026-12-19',label:'12/19（土）',source:'https://www.jra.go.jp/kouza/yoko/2026/1219.pdf',ids:['202609050510','202606050510','202607040511','202609050511','202606050511'],notice:'12/19（土）対象5競走・JRA発売予定表確認済。枠順確定。選択は試算のみ。'},
+{date:'2026-12-20',label:'12/20（日）',source:'https://www.jra.go.jp/kouza/yoko/2026/1220.pdf',ids:['202606050610','202609050610','202607040611','202606050611','202609050611'],notice:'12/20（日）対象5競走・JRA発売予定表確認済。朝日杯FSのみ金曜確定枠順。残る4競走は木曜取得・枠順未発表。選択は試算のみ。'}]
 const win5Selected=new Map()
-const win5Races=()=>win5Ids.map(id=>pre.find(r=>r.id===id&&r.date===win5Date))
+const win5Set=()=>win5Sets[day]
+const win5Races=()=>win5Set().ids.map(id=>pre.find(r=>r.id===id&&r.date===win5Set().date))
 const w5Priority=m=>({'◎':0,'○':1,'▲':2,'△':3,'―':4,'消':5,'消し':5}[m]??4)
 const w5Ordered=r=>[...r.horses].sort((a,b)=>w5Priority(displayMark(r,a))-w5Priority(displayMark(r,b))||(isDebut(r)?a.slot-b.slot:compare(4,-1)(a,b)))
 const w5Picked=(r,h)=>!!win5Selected.get(r.id)?.has(h.horseId)
@@ -379,10 +381,10 @@ function win5Clear(){
 }
 function win5(){
  const rr=win5Races(),{counts,points}=win5Totals()
- return '<p class=entry-notice>12/20（日）対象5競走・JRA発売予定表確認済。朝日杯FSのみ金曜確定枠順。残る4競走は木曜取得・枠順未発表。選択は試算のみ。</p>'
+ return '<p class=entry-notice>'+win5Set().notice+'</p>'
  +'<div class=w5total><div><small>選択済み</small><strong id=w5progress>'+counts.filter(Boolean).length+'/5</strong></div><div><small>組み合わせ</small><strong id=w5points>'+points.toLocaleString('ja-JP')+'点</strong></div><div><small>購入想定額</small><strong id=w5cost>'+(points*100).toLocaleString('ja-JP')+'円</strong></div></div>'
  +'<section class=w5list>'+join(rr,(r,leg)=>r?'<div class=w5leg><div class=w5head><button class=w5open id=w5open'+leg+' aria-controls=w5panel'+leg+' aria-expanded=false onclick="win5Expand('+leg+')"><small>第'+(leg+1)+'競走</small><strong>'+esc(r.venue)+r.no+'R</strong><small>'+esc(r.time)+'　<span class=w5arrow></span></small></button><div class=w5chips id=w5chips'+leg+' aria-label="馬の選択（横スクロール）">'+win5Chips(r,leg)+'</div><b class=w5count id=w5count'+leg+'>'+counts[leg]+'頭</b></div><div class=w5meta>'+status(r)+'</div><div class=w5panel id=w5panel'+leg+' hidden><p class=sub>'+esc(r.name)+'／'+esc(compactTrack(r.track))+'／'+(r.entryConfirmed?'枠順確定':'枠順未発表')+'　印順・同印は総合力順</p><div class=table>'+join(w5Ordered(r),h=>'<div class=w5detailrow><input id="w5check'+leg+'-'+h.slot+'" type=checkbox aria-label="'+esc(h.name)+'を選択" onchange="win5Change('+leg+','+h.slot+',this.checked)" '+(w5Picked(r,h)?'checked':'')+'>'+sharedHorseRow(r,h,'win5Horse('+leg+','+h.slot+')')+'</div>')+'</div></div></div>':'<div class=w5leg>第'+(leg+1)+'競走：未接続</div>')+'</section>'
- +'<button type=button class=w5clear onclick="win5Clear()">全選択解除</button><p class=sub><a href="'+win5Source+'" target="_blank" rel="noopener">JRA対象レース出典</a>　実投票機能なし</p>'
+ +'<button type=button class=w5clear onclick="win5Clear()">全選択解除</button><p class=sub><a href="'+win5Set().source+'" target="_blank" rel="noopener">JRA対象レース出典</a>　実投票機能なし</p>'
 }
 
 function draw(){
@@ -392,7 +394,7 @@ if(race>=races.length)race=0
 $('#mode').textContent='試験公開 / 実出走情報'
 $('nav').innerHTML=buttons(tabs,page,'tabTo')
 const banner='<details class=entry-notice><summary>表示について（タップで開く）</summary><p>'+(races.every(r=>r.entryConfirmed)?'12/18 金曜確定版（14:11〜14:16取得）｜枠順・馬番確定、取消・騎手変更の表示なし（取得時点）':races.some(r=>r.entryConfirmed)?'朝日杯FSのみ金曜確定。その他は木曜取得・枠順未発表、取消・変更未確認':'12/17 木曜取得版｜枠順・馬番未発表、取消・騎手変更未確認')+'。基本情報（能力指数・条件部分点・回顧点・クラス基準・市場前総合）は部分値表示。正式レースレベルは未確認のためクラス基準を表示。回顧列は総合に投入した回顧点のみ（未投入は0・加算なし）で、旧等級由来の参考回顧点は馬詳細に分離表示（総合未加算）。総合力列は市場前総合（部分・市場点未加算）、印は部分順位（◎1位・○2位・▲3位・△4〜6位）による暫定印で正式印ではない。市場点・信頼度・波乱度は保留。近走の指数・クラス基準は部分値（正式レースレベル未確認）。</p></details>'
-$('main').innerHTML=((page<2||page===3)?'<div class=date-select>'+pick(['12/19 土','12/20 日'],day,'setDay')+'</div><div class=flex><h2>'+esc(venues[v])+'</h2>'+pick(venues,v,'venue')+'</div>'+banner:'<h2>'+tabs[page]+'</h2>')+[
+$('main').innerHTML=((page<=3)?'<div class=date-select>'+pick(['12/19 土','12/20 日'],day,'setDay')+'</div>'+(page===2?'<h2>WIN5</h2>':'<div class=flex><h2>'+esc(venues[v])+'</h2>'+pick(venues,v,'venue')+'</div>'+banner):'<h2>'+tabs[page]+'</h2>')+[
 ()=>{let {venue,date,天候,芝,ダート,クッション値,芝含水率,ダート含水率,...rest}=m;if(races.every(r=>r.entryConfirmed)){rest={...rest,出走取消:'表示なし（取得時点）',騎手変更:'表示なし（取得時点）',更新時刻:'12/18 14:11〜14:16 JST'}}return card(venue+'競馬場',rows({平地レース数:races.length,出走頭数:races.reduce((n,r)=>n+r.horses.length,0),天候,芝,ダート,クッション値,芝含水率,ダート含水率}))+card('馬場傾向・変更情報',rows(rest))},
 ()=>{const shown=races.map((r,i)=>[r,i]).filter(([r])=>!query||r.name.includes(query)||r.horses.some(h=>h.name.includes(query)));return '<section>'+(shown.length?join(shown,([r,i])=>listing(r,i)):'<p class=sub>「'+esc(query)+'」に一致するレース・馬はありません</p>')+'</section><small>確定レースは馬番順・未確定レースは馬名順／一覧の回顧＝前走回顧済み頭数／出馬表の回顧数＝接続過去走中の既存回顧掲載数</small>'},win5,bets,research,courses][page]()
 if(page===5&&courseTarget){const el=document.getElementById('course-target')
