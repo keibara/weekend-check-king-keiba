@@ -105,7 +105,7 @@ return (x==null||y==null?Number(x==null)-Number(y==null):d*(x-y))||a.slot-b.slot
 const provRank=v=>v==null?'':v>=82?'S':v>=78?'A':v>=74?'B':v>=70?'C':'D'
 const rankOf=(x,r)=>{const g=(x&&typeof x==='object'&&(x.rank||x.grade))||r;return /^[SABCD]$/.test(g||'')?g:''}
 /* 条件・回顧・市場: プラス緑・マイナス赤・0灰、表記は +1 / -2 / 0、欠測は ― */
-const fmtScore=v=>v==null?'―':(Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'')
+const fmtScore=v=>!Number.isFinite(v)?'―':(Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'')
 const signed=x=>{const v=score(x);return v==null?'<span class=miss>―</span>':'<span class='+(v>0?'pos':v<0?'neg':'zero')+'>'+(v>0?'+':'')+fmtScore(v)+'</span>'}
 /* UI only: 新馬の採点結果は未承認・未接続。旧 scores を転用しない。
    Codex の承認済み新馬 v1.1 出力を接続する際はこの表示境界だけを更新する。 */
@@ -114,17 +114,19 @@ const debutHeads=['調教','血統','厩舎','騎手']
 const debutView=h=>({parts:[null,null,null,null],total:null,mark:'―'})
 const displayMark=(r,h)=>isDebut(r)?debutView(h).mark:([ '◎','○','▲','△','消','消し'].includes(h.mark)?h.mark:'―')
 const markClass=m=>({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[m]||'')
-const normalHorseRow=(h,action)=>'<button class=horse onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+fmtW(h.weight)+'</b></span></strong><em class="rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)+'">'+fmtScore(score(h.scores[4]))+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small class=rev title="既存回顧掲載数（接続過去走中）" style="'+frameStyle(h)+'">'+(h.runs.length?h.runs.filter(t=>reviews[t.runId]).length+'/'+h.runs.length:'―')+'</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span><span class="ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??'―')+'</span>'+join(h.scores.slice(1,4),signed)+'</button>'
+const normalHorseRow=(h,action)=>'<button class=horse onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+fmtW(h.weight)+'</b></span></strong><em class="rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)+'">'+fmtScore(score(h.scores[4]))+'</em><i class="'+({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||'')+'">'+h.mark+'</i><small class=rev title="既存回顧掲載数（接続過去走中）" style="'+frameStyle(h)+'">'+(h.runs.length?h.runs.filter(t=>reviews[t.runId]).length+'/'+h.runs.length:'―')+'</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span><span class="ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+fmtScore(score(h.scores[0]))+'</span>'+join(h.scores.slice(1,4),signed)+'</button>'
 const debutHorseRow=(h,action)=>{
  const d=debutView(h)
  return '<button class="horse debut-horse" onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+esc(fmtW(h.weight))+'</b></span></strong><em>'+ (d.total??'―')+'</em><i class="'+markClass(d.mark)+'">'+esc(d.mark)+'</i><span class=debut-parts>'+join(d.parts,x=>'<span>'+ (x??'―')+'</span>')+'</span></button>'
 }
 const sharedHorseRow=(r,h,action)=>isDebut(r)?debutHorseRow(h,action):normalHorseRow(h,action)
+const detailOrders=new Map()
 function sortRows(i,k,d){
  const r=races[i],debut=isDebut(r)
  const label=(x,j)=>'<button class="'+(j===k?'on':'')+'" onclick="sortRows('+i+','+j+','+(j===k?-d:-1)+')">'+x+(j===k?(d===1?'↑':'↓'):'')+'</button>'
  const head=debut?'<div class="sort debut-sort">'+label(r.entryConfirmed?'馬番':'馬名',-1)+'<div class=debut-parts>'+join(debutHeads,x=>'<span>'+x+'</span>')+'</div>'+label('総合力',4)+'<span>印</span></div>':'<div class=sort>'+label(r.entryConfirmed?'馬番':'馬名',-1)+'<small>脚質</small>'+join(heads,label)+'<span>印</span></div>'
  const ordered=[...r.horses].sort(debut?(a,b)=>k<0?compare(-1,d)(a,b):a.slot-b.slot:compare(k,d))
+ detailOrders.set(r.id,ordered.map(h=>h.slot))
  $('#list'+i).innerHTML=(debut?'<p class=sub>新馬戦専用評価 v1.1：採点保留</p>':'')+'<div class=table>'+head+join(ordered,h=>sharedHorseRow(r,h,'horse('+i+','+h.slot+')'))+'</div>'
 }
 /* 個別馬詳細: 読みやすさ重視・表形式・情報漏れなし。基本は成績（競馬新聞の戦績欄イメージ）。
@@ -189,13 +191,35 @@ function runBlock(t){
  +(a?'<div class=dt-review><b class=dt-review-label>レース回顧</b><p>'+esc(parts.body||'―')+'</p>'+(parts.next?'<div class=dt-next-block><b>'+esc(parts.nextLabel)+'（当時の既存回顧）</b><p>'+esc(parts.next)+'</p></div>':'')+(parts.facts?'<details class=dt-facts><summary>公式記録（回顧原票の記載）</summary><p>'+esc(parts.facts)+'</p></details>':'')+((parts.next||parts.facts)?'<details class=dt-original><summary>回顧原文</summary><p>'+esc(a.note??'')+'</p></details>':'')+'</div>':'')
  +'<div class=dt-source>戦績：'+esc(t.source||'未確認')+(t.agariHold?'／上がり：出典間不一致・保留':'')+(t.agariSource?'／上がり：'+esc(t.agariSource):'')+(ag.reference?'／※順位：既存回顧原票記載（参考）':'')+(a?'／既存回顧 '+esc(a.created):'')+'</div></div></article>'
 }
+let detailNav=null
+function swipeDirection(dx,dy){return Math.abs(dx)>=55&&Math.abs(dx)>Math.abs(dy)*1.5?(dx<0?1:-1):0}
+function horseStep(delta){
+ const state=detailNav;if(!state)return
+ const next=state.order[state.order.indexOf(state.n)+delta]
+ if(next!=null)horse(state.i,next,state.explicitRace)
+}
+function openHorseDetail(dlg){
+ const {order,n}=detailNav,pos=order.indexOf(n),head=dlg.querySelector('.dt-head')
+ const nav=document.createElement('div');nav.className='dt-nav'
+ nav.innerHTML='<button type=button aria-label="前の馬" onclick="horseStep(-1)" '+(pos<=0?'disabled':'')+'>‹ 前の馬</button><span aria-live=polite>'+(pos+1)+' / '+order.length+'</span><button type=button aria-label="次の馬" onclick="horseStep(1)" '+(pos>=order.length-1?'disabled':'')+'>次の馬 ›</button>'
+ head.append(nav)
+ if(!dlg.dataset.horseNav){
+  dlg.dataset.horseNav='1';let start=null
+  dlg.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a,summary,input,select,textarea')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true})
+  dlg.addEventListener('touchcancel',()=>{start=null},{passive:true})
+  dlg.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],direction=swipeDirection(t.clientX-start.x,t.clientY-start.y);start=null;if(direction)horseStep(direction)},{passive:true})
+  dlg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();horseStep(e.key==='ArrowRight'?1:-1)}})
+ }
+ dlg.tabIndex=-1;if(!dlg.open)dlg.showModal();dlg.focus({preventScroll:true});dlg.scrollTop=0
+}
 function debutDetail(r,h,dlg){
  const d=debutView(h)
  dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">×</button></div><div class=dt-body><h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'</span></h3><table class=dt-eval><tr><th>騎手・斤量</th>'+join(debutHeads,x=>'<th>'+x+'</th>')+'<th>総合力</th><th>印</th></tr><tr><td>'+esc(riderFull(h))+'<br>'+esc(fmtW(h.weight))+'</td>'+join(d.parts,x=>'<td>'+(x??'―')+'</td>')+'<td>'+(d.total??'―')+'</td><td>'+esc(d.mark)+'</td></tr></table><p class=entry-notice>新馬戦専用評価 v1.1：評価境界・採点結果の接続待ち。通常戦の能力・回顧・脚質は使用しません。血統・調教は基本情報（部分値）です。</p>'+(h.basic?'<div class=dt-memo><p>血統：父 '+esc(h.basic.sire||'―')+'／母 '+esc(h.basic.dam||'―')+'（母父 '+esc(h.basic.damsire||'―')+'）</p>'+(h.basic.training?'<p>調教評価（土曜取得・部分情報）：'+esc(h.basic.training)+'</p>':'')+'</div>':'')+'<div class=dt-memo><p>'+esc(h.age)+'／'+esc(h.trainer)+'</p></div>'+fold('データ出典',rows({レース:r.id,馬:h.horseId,取得:r.entryAt??r.at,版:r.entryVersion??r.version}))+'</div>'
- dlg.tabIndex=-1;dlg.showModal();dlg.focus({preventScroll:true});dlg.scrollTop=0
+ openHorseDetail(dlg)
 }
 function horse(i,n,explicitRace){
 const r=explicitRace||races[i],h=r?.horses.find(t=>t.slot===n),dlg=$('dialog');if(!h)return
+const order=explicitRace?w5Ordered(r).map(t=>t.slot):(detailOrders.get(r.id)||r.horses.map(t=>t.slot));detailNav={i,r,explicitRace,order,n}
 if(isDebut(r)){debutDetail(r,h,dlg);return}
 const total=score(h.scores[4]),totalCls='rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)
 const pros=r.pros?.startsWith(h.no+'番')?r.pros:null,cons=r.cons?.startsWith(h.no+'番')?r.cons:null
@@ -207,7 +231,7 @@ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.nam
 + '<tr><td>'+esc(riderFull(h))+'<br>'+fmtW(h.weight)+'</td>'
 +'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])==null?dtMiss:fmtScore(score(h.scores[0])))+'</td>'
 +join(h.scores.slice(1,4),x=>'<td>'+signed(x)+'</td>')
-+'<td class="dt-total '+totalCls+'">'+(total??dtMiss)+'</td><td>'+dtMark(h)+'</td></tr></table>'
++'<td class="dt-total '+totalCls+'">'+(total==null?dtMiss:fmtScore(total))+'</td><td>'+dtMark(h)+'</td></tr></table>'
 +(h.basic?'<p class=entry-notice>基本情報（部分値）：クラス基準 '+(h.basic.classBase??'―')+'（正式レースレベル未確認）／市場前総合（部分） '+fmtScore(h.basic.preMarket)+(h.basic.preRank?'（部分順位 '+h.basic.preRank+'位）':'')+'。条件は部分点、回顧点は旧等級由来を含む場合あり。総合力列は市場前総合（部分・市場点未加算）、印は部分順位による暫定印（正式印ではない）。市場点は保留。</p>':'')
 +'<h3 class=dt-h>脚質（接続過去走）'+(h.style!=null?'<span class=dt-mainstyle>主：'+styles[h.style]+'</span>':'')+'</h3>'+styleBar(h)
 +((!pros&&!cons&&!(h.basis||[]).some(b=>b&&b!=='未判定'))?'<table class=dt-materials><tr><td class="dt-lab lab-basis">好材料・懸念・根拠</td><td>未登録</td></tr></table>':'<table class=dt-materials>'
@@ -218,7 +242,7 @@ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.nam
 +'<div class=dt-memo><b>'+esc(h.status)+'</b><p>'+esc(h.age)+'／'+esc(h.trainer)+'</p>'+(h.statusNote?'<p>'+esc(h.statusNote)+'</p>':'')+'</div>'+(h.nextMemo?'<div class=dt-memo><b>今回の回顧更新メモ（参考・'+(r.entryConfirmed?'位置条件再確認済':'枠順確定前')+'）</b><p>'+esc(h.nextMemo.category)+'／'+esc(h.nextMemo.status)+'</p><p>'+esc(h.nextMemo.note)+'</p><small>'+esc(h.nextMemo.caution)+'</small></div>':'')+'<h3 class=dt-sec>近走<span>掲載用の過去走（実走順とは別）</span></h3><div class=dt-count>'+(h.runs.length?'接続 '+h.runs.length+'走のうち <b>既存回顧掲載 '+reviewed+'走</b>／その他 '+(h.runs.length-reviewed)+'走':'過去走の掲載なし')+'</div>'
 +'<p class=dt-count>直近実出走枠 '+(h.actualHistoryCount??0)+'／ID保留 '+(h.actualHoldCount??0)+'。掲載順は維持し、各走に実走順を併記。</p>'+join(h.runs,runBlock)
 +fold('データ出典',rows({レース:r.id,馬:h.horseId,取得:r.entryAt??r.at,版:r.entryVersion??r.version})+'<p><a href="'+esc(r.source)+'" target="_blank" rel="noopener">JRA出馬表</a></p>')+'</div>'
-dlg.tabIndex=-1;dlg.showModal();dlg.focus({preventScroll:true});dlg.scrollTop=0;requestAnimationFrame(()=>{if(dlg.open)dlg.scrollTop=0})
+openHorseDetail(dlg);requestAnimationFrame(()=>{if(dlg.open)dlg.scrollTop=0})
 }
 const metrics=(keys,data={})=>join(keys.split(' '),k=>row(k,data[k]))
 function bets(){
