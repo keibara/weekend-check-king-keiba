@@ -270,6 +270,23 @@ function makeBetPatterns(q){
  const display=q.new?'保留':candidate;
  return {version:BET_PATTERN_VERSION,candidate,display,final:'HOLD',holdReason:q.new?'NEWBORN_FORMAL_GRADE_MISSING':'ODDS_AND_RACE_CHANGE_UNVERIFIED',plans};
 }
+// Formation projection: only use a compact grid when its Cartesian expansion
+// (excluding duplicate horses, deduplicating unordered tickets) is identical.
+function compactBetRows(g){
+ if(!g.combos.length)return null;
+ const arity=g.combos[0].length;
+ if(!g.combos.every(c=>c.length===arity))return null;
+ const rows=Array.from({length:arity},(_,i)=>[...new Set(g.combos.map(c=>c[i]))]);
+ const key=c=>(g.ordered?c:c.slice().sort()).join('|');
+ const original=new Set(g.combos.map(key)),computed=new Set();
+ function walk(i,c){if(i===rows.length){computed.add(key(c));return}for(const id of rows[i])if(!c.includes(id))walk(i+1,[...c,id]);}
+ walk(0,[]);
+ if(original.size!==g.combos.length||computed.size!==original.size||[...computed].some(k=>!original.has(k)))return null;
+ const labels=arity===1?['対象馬']:g.ordered?['1着','2着','3着'].slice(0,arity):arity===2?['軸','相手']:g.method==='2頭軸ながし'?['軸1','軸2','相手']:['馬1','馬2','馬3'];
+ // If a future plan has a multi-horse first column and is not a one-head axis, label as formation.
+ if(!g.ordered&&arity===2&&rows[0].length>1)return rows.map((horses,i)=>({label:'馬'+(i+1),horses}));
+ return rows.map((horses,i)=>({label:labels[i],horses}));
+}
 const refHorseLabel=h=>h.no!=null?' '+h.no+' '+h.name:h.name
 function refPlan(r){
  const q=referenceFor(r),trial=makeBetPatterns(q);if(!trial)return '<p class=sub>参考順位不足のため生成保留</p>';
@@ -277,7 +294,7 @@ function refPlan(r){
  if(trial.plans.some(p=>p.groups.some(g=>g.combos.some(c=>c.some(id=>!byId.has(id))))))return '<p class=sub>出走馬照合不一致のため保留</p>';
  const chip=id=>{const h=byId.get(id),m=displayMark(r,h),label=h.no==null?h.name:h.no;return '<span class="bp-chip" style="'+frameStyle(h)+'" title="'+esc(h.name)+'"><small>'+esc(m)+'</small>'+esc(label)+'</span>'};
  const combo=(ids,ordered)=>'<div class="bp-combo">'+ids.map(chip).join('<span class=bp-sep>'+(ordered?'→':'−')+'</span>')+'</div>';
- const group=g=>'<div class=bp-group><div class=bp-ghead><b>'+esc(g.type)+'</b><span>'+esc(g.method)+'</span><b>'+g.combos.length+'点</b></div><div class=bp-combos>'+g.combos.map(c=>combo(c,g.ordered)).join('')+'</div></div>';
+ const group=g=>{const rows=compactBetRows(g);return '<div class=bp-group><div class=bp-ghead><b>'+esc(g.type)+'</b><span>'+esc(g.method)+'</span><b>'+g.combos.length+'点</b></div>'+(rows?'<div class=bp-formation>'+rows.map(row=>'<div class=bp-frow><span class=bp-role>'+esc(row.label)+'</span><div class=bp-horses>'+row.horses.map(chip).join('')+'</div></div>').join('')+'</div>':'<div class=bp-combos>'+g.combos.map(c=>combo(c,g.ordered)).join('')+'</div>')+'</div>'};
  const plan=p=>{const selected=trial.display===p.name;return '<details class="bp-plan'+(selected?' bp-picked':'')+'"'+(selected?' open':'')+'><summary><span class=bp-name>'+esc(p.name)+(selected?'<span class=bp-badge>暫定推奨</span>':'')+'</span><span class=bp-summary>'+p.groups.map(g=>esc(g.type)+' '+g.combos.length+'点').join('・')+'</span><b class=bp-total>4点</b></summary><div class=bp-body>'+p.groups.map(group).join('')+'</div></details>'};
  const reason=q.new?'新馬戦：正式等級未確定のため推奨保留（マトリクス候補：'+trial.candidate+'）':trial.display==='見送り'?'見送り候補（全パターンの仮想検証は継続）':'参考推奨：'+trial.display;
  return '<div class=bp-status><b>'+esc(reason)+'</b><small>最終推奨：保留（オッズ・当日変更未確認）</small></div><div class=bp-list>'+trial.plans.map(plan).join('')+'</div><p class=bp-note>各4点・市場前参考順位の固定比較。発走前オッズは未検証。購入機能なし。馬番未確定は馬名表示。</p>';

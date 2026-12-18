@@ -434,7 +434,7 @@ dialog{touch-action:pan-y pinch-zoom;overflow-x:hidden}
 }
 .ref-label{font-size:10px;color:#64748b}.ref-bet{padding:8px 0;border-bottom:1px solid #dbe3ed;line-height:1.6;overflow-wrap:anywhere}.ref-bet div{margin-top:2px;font-size:13px}.stats small{font-size:10px} </style>
 <header><div class=flex><b>週末チェック きんぐ競馬</b><span class=flex><small id=mode></small><button class=icon-btn id=searchBtn aria-label="馬名・レース名で検索" aria-expanded="false" onclick="toggleSearch()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></span></div></header><div class=searchrow id=searchRow><div><input id=searchInput type=search placeholder="馬名・レース名で検索" aria-label="検索" oninput="setQuery(this.value)"></div></div><div style="background:white"><nav></nav></div><main></main><dialog></dialog>
-<script src="weekend.js?v=1218friday1"></script><script src="20261219_chukyo.js?v=1218friday1"></script><script src="20261219_hanshin.js?v=1218friday1"></script><script src="20261219_nakayama.js?v=1218friday1"></script><script src="20261220_chukyo.js?v=1218friday1"></script><script src="20261220_hanshin.js?v=1218friday1"></script><script src="20261220_nakayama.js?v=1218friday1"></script><script src="basic_info.js?v=1219fix2"></script><script src="run_info.js?v=1218run1"></script><script>initializeWeekend()</script><script src="reference_trial.js?v=1219ref3"></script><script src="ui.js?v=1219bet1"></script>
+<script src="weekend.js?v=1218friday1"></script><script src="20261219_chukyo.js?v=1218friday1"></script><script src="20261219_hanshin.js?v=1218friday1"></script><script src="20261219_nakayama.js?v=1218friday1"></script><script src="20261220_chukyo.js?v=1218friday1"></script><script src="20261220_hanshin.js?v=1218friday1"></script><script src="20261220_nakayama.js?v=1218friday1"></script><script src="basic_info.js?v=1219fix2"></script><script src="run_info.js?v=1218run1"></script><script>initializeWeekend()</script><script src="reference_trial.js?v=1219ref3"></script><script src="ui.js?v=1219bet2"></script>
 <style>
 #pullRefresh{position:fixed;top:0;left:50%;transform:translate(-50%,-60px);z-index:50;background:var(--nk);color:#fff;font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:0 0 10px 10px;box-shadow:0 2px 8px rgba(15,23,42,.3);transition:transform .15s ease;pointer-events:none}
 #lastUpdated{max-width:890px;margin:auto;padding:6px 16px 0;text-align:right;color:var(--ink2);font-size:12px;font-weight:700}
@@ -502,6 +502,17 @@ dialog{touch-action:pan-y pinch-zoom;overflow-x:hidden}
 .bp-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:29px;min-width:29px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;font-weight:800;padding:2px 5px;white-space:nowrap;line-height:1.2}
 .bp-chip small{font-size:10px;color:inherit}.bp-sep{font-size:12px;color:#64748b;font-weight:800}
 .bp-note{margin:7px 0 0}
+</style>
+<style id="hq23-bet-formation">
+.bp-ghead{padding-bottom:5px;gap:5px;font-size:14px}
+.bp-ghead span{font-size:12px}.bp-ghead b:last-child{font-size:14px}
+.bp-formation{display:grid;gap:5px;padding:1px 0 3px}
+.bp-frow{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:7px}
+.bp-role{display:block;border-radius:4px;background:#eaf0fa;color:#1e4593;font-size:12px;font-weight:800;text-align:center;line-height:1.3;padding:6px 2px;white-space:nowrap}
+.bp-horses{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}
+.bp-chip{min-width:31px;min-height:30px;padding:3px 5px;letter-spacing:-.02em;white-space:nowrap}
+.bp-chip small{font-size:10px}
+@media(max-width:360px){.bp-frow{grid-template-columns:47px minmax(0,1fr);gap:4px}.bp-chip{min-width:29px;padding-inline:4px}.bp-horses{gap:4px}.bp-body{padding-inline:7px}}
 </style>
 <div id=pullRefresh>↓ 引っ張って更新</div>
 <script>
