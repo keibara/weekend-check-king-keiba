@@ -105,7 +105,8 @@ return (x==null||y==null?Number(x==null)-Number(y==null):d*(x-y))||a.slot-b.slot
 const provRank=v=>v==null?'':v>=82?'S':v>=78?'A':v>=74?'B':v>=70?'C':'D'
 const rankOf=(x,r)=>{const g=(x&&typeof x==='object'&&(x.rank||x.grade))||r;return /^[SABCD]$/.test(g||'')?g:''}
 /* 条件・回顧・市場: プラス緑・マイナス赤・0灰、表記は +1 / -2 / 0、欠測は ― */
-const signed=x=>{const v=score(x);return v==null?'<span class=miss>―</span>':'<span class='+(v>0?'pos':v<0?'neg':'zero')+'>'+(v>0?'+':'')+v+'</span>'}
+const fmtScore=v=>v==null?'―':(Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'')
+const signed=x=>{const v=score(x);return v==null?'<span class=miss>―</span>':'<span class='+(v>0?'pos':v<0?'neg':'zero')+'>'+(v>0?'+':'')+fmtScore(v)+'</span>'}
 /* UI only: 新馬の採点結果は未承認・未接続。旧 scores を転用しない。
    Codex の承認済み新馬 v1.1 出力を接続する際はこの表示境界だけを更新する。 */
 const isDebut=r=>[r.name,r.class,r.raceClass,r.race_class,r['クラス']].some(x=>String(typeof x==='object'?x?.value??x?.name??'':x??'').includes('新馬'))
@@ -204,7 +205,7 @@ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.nam
 +'<h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+(compactRaceClass(r)?'（'+esc(compactRaceClass(r))+'）':'')+'・'+esc(compactTrack(r.track))+'</span></h3>'
 +'<table class=dt-eval><colgroup><col style="width:18%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:19%"><col style="width:17%"></colgroup><tr><th>騎手<br>斤量</th>'+join(heads,x=>'<th>'+x+'</th>')+'<th>印</th></tr>'
 + '<tr><td>'+esc(riderFull(h))+'<br>'+fmtW(h.weight)+'</td>'
-+'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])??dtMiss)+'</td>'
++'<td class="dt-ab rk'+rankOf(h.scores[0],h.abilityRank)+'">'+(score(h.scores[0])==null?dtMiss:fmtScore(score(h.scores[0])))+'</td>'
 +join(h.scores.slice(1,4),x=>'<td>'+signed(x)+'</td>')
 +'<td class="dt-total '+totalCls+'">'+(total??dtMiss)+'</td><td>'+dtMark(h)+'</td></tr></table>'
 +(h.basic?'<p class=entry-notice>基本情報（部分値）：クラス基準 '+(h.basic.classBase??'―')+'（正式レースレベル未確認）／市場前総合（部分） '+(h.basic.preMarket??'―')+(h.basic.preRank?'（部分順位 '+h.basic.preRank+'位）':'')+'。条件は部分点、回顧点は旧等級由来を含む場合あり。市場点・総合力・印は保留。</p>':'')

@@ -52,7 +52,7 @@ details[open]>.head .rchip:after{content:" −"}
 .sort>:first-child{border-left:0}
 .sort button{min-height:32px;padding:2px 0;line-height:1.2}
 .sort .on{color:var(--nk);background:var(--blue-bg);font-weight:900}
-.horse{border-bottom:1.5px solid var(--tbl-sep);padding:0;row-gap:0;font-weight:700;background:#fff;height:58px}
+.horse{border-bottom:1.5px solid var(--tbl-sep);padding:0;row-gap:0;font-weight:700;background:#fff;min-height:58px;height:auto;grid-template-rows:28px minmax(30px,auto)}
 .horse:last-child{border-bottom:0}
 .horse:hover{background:var(--blue-bg)}
 .horse>*{border-left:1px solid var(--tbl-light)}
@@ -73,7 +73,8 @@ details[open]>.head .rchip:after{content:" −"}
 .horse .ab.rkS{color:#3f51b5}.horse .ab.rkA{color:#2456c8}.horse .ab.rkB{color:#0f766e}.horse .ab.rkC{color:#6b7280}.horse .ab.rkD{color:#36454f}
 .horse small{font-weight:700;font-size:11.5px}
 .horse>small{display:flex;align-items:center;justify-content:center;padding:0 0 3px}
-.horse>span:not(.box){display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.horse>span:not(.box){display:flex;align-items:center;justify-content:center;padding:0 0 3px;white-space:nowrap;overflow:visible;overflow-wrap:normal;word-break:keep-all;line-height:1.2;min-width:0}
+.horse .ab{font-size:14px;white-space:nowrap}
 .horse>span.bar{align-self:center;align-items:stretch;justify-content:flex-start;border-top:0;border-left:0;margin:2px 0 5px 8px;padding:0}
 .horse em{grid-column:7/8;grid-row:1/3;display:flex;align-items:center;justify-content:center;font-size:16px;font-style:normal;font-weight:900;color:var(--blue-dark);letter-spacing:-.02em}
 /* 総合力ランク色（既存 .ets-all-tx 実測、背景なし）: S金・A青・B緑・C灰・D濃スレート。等級データ優先・なければ仮データ用暫定閾値（ui.js provRank） */
@@ -135,7 +136,7 @@ details:last-child>summary{border:0}
  .box{width:30px;height:30px}
  .bar{width:46px}
  .horse strong{font-size:13.5px}
- .horse{height:56px}
+ .horse{min-height:56px}
 }
 
 .rhead{display:flex;align-items:center;gap:10px}
@@ -219,7 +220,7 @@ dialog .pos{color:#16a34a}dialog .neg{color:#dc2626}dialog .zero{color:#6b7280}d
 .dt-eval,.dt-materials,.dt-nums{width:100%;border-collapse:collapse}
 .dt-eval{margin-top:10px;font-size:13.5px;text-align:center;table-layout:fixed}
 .dt-eval th{background:var(--chip);color:#475569;font-weight:700;border:1.5px solid var(--tbl);padding:5px 1px;font-size:12px;line-height:1.3;white-space:nowrap}
-.dt-eval td{border:1.5px solid var(--tbl);padding:6px 1px;font-weight:900;font-size:16px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-eval td{border:1.5px solid var(--tbl);padding:6px 1px;font-weight:900;font-size:14px;line-height:1.35;white-space:nowrap;overflow:visible;text-overflow:clip}
 .dt-eval td:first-child{font-size:13.5px;overflow:visible;text-overflow:clip}
 .dt-ab.rkS{color:#3f51b5}.dt-ab.rkA{color:#2456c8}.dt-ab.rkB{color:#0f766e}.dt-ab.rkC{color:#6b7280}.dt-ab.rkD{color:#36454f}
 .dt-total.rkS{color:#c89100}.dt-total.rkA{color:#2456c8}.dt-total.rkB{color:#0f766e}.dt-total.rkC{color:#6b7280}.dt-total.rkD{color:#36454f}
