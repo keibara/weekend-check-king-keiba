@@ -114,7 +114,7 @@ function agariCell(t){
 const raw=t.上がり
 if(raw==null||raw===''||['未取得','未判定','未接続'].includes(raw))return '―'
 const str=String(raw),m=str.match(/\d+(?:\.\d+)?/)
-if(!m)return esc(str)
+if(!m||Number(m[0])<25||Number(m[0])>70)return '―'
 const inStr=str.match(/[（(](\d+)位[）)]/)
 let rank=t.上がり順位??t.上がり位??t.後3F順位??t.agariRank??t.last3fRank??(inStr?inStr[1]:null)
 if(rank===''||['未取得','未判定','未接続','未確認'].includes(rank))rank=null
@@ -135,7 +135,7 @@ return '<div class=dt-run><div class=dt-run-head><b>'+esc(head)+(t.クラス?'�
 +'<div class=dt-chips><span class="chip chip-idx">指数 '+dtVal(t.能力指数)+'</span><span class="chip chip-lv">レベル '+dtVal(t.レースレベル)+'</span>'
 +(t.馬場?'<span class="chip chip-lv">馬場 '+esc(t.馬場)+'</span>':'')
 +'<span class="chip '+gradeCls+'">回顧 '+esc(grade)+'</span></div>'
-+(a?'<div class=dt-note>'+esc(a.note||'―')+'<small class=dt-next>　既存回顧 '+esc(a.created)+'</small></div>':'')+'<small class=sub>戦績：'+esc(t.source||'未確認')+'</small>'
++(a?'<div class=dt-note>'+esc(a.note||'―')+'<small class=dt-next>　既存回顧 '+esc(a.created)+'</small></div>':'')+'<small class=sub>戦績：'+esc(t.source||'未確認')+(t.agariSource?'／上がり：'+esc(t.agariSource):'')+'</small>'
 +'</div>'
 }
 function horse(i,n){
