@@ -34,8 +34,17 @@ function sdRunList(h,kind){
   return sdRow(label,esc(a?.grade??'―'),a?(a.basis||'旧')+'回顧（走別の投入原点は未接続）':'回顧未接続・保留')
  });
 }
-function sdAbility(h){
- return sdRow('保存済み能力点',esc(sdRaw(score(h.scores[0]))))+sdRow('今回のクラス基準',esc(sdRaw(h.basic?.classBase)))+sdRunList(h,'ability')+sdNote('能力点の走別換算・補正・加重後原点は現行公開データに未接続。掲載指数/LVを能力計算値とみなして再計算しません。');
+// HQ34: post-race correction candidate, deliberately excluded from frozen scores and ranks.
+function sdPostAbility(r,h){
+ if(r.id!=='202609050511'||h.horseId!=='2022110112'||score(h.scores[0])!=null)return '';
+ const ids=['2022110112-202610010711','2022110112-202608010310','2022110112-202503030110'];
+ const expected=[104,107,91],weights=[3,2,1],base=92;
+ if(typeof RUN_INFO==='undefined'||h.basic?.classBase!==base||ids.some((id,i)=>RUN_INFO[id]?.[0]!==expected[i]||!(h.runs||[]).some(run=>run.runId===id&&run.actualOrder===i+1)))return sdNote('事後補完候補：入力不一致のため保留。');
+ const mean=expected.reduce((sum,v,i)=>sum+v*weights[i],0)/6,point=base+0.5*(mean-base);
+ return '<div class=sd-sub>事後補完候補（独立監査待ち）</div>'+sdRow('参考能力試算',esc(point.toFixed(1)),'発走前順位・印・総合には未反映')+sdRow('前走 3勝クラス', '104','芝基準92・重み3')+sdRow('2走前 2勝クラス','107','芝基準88・重み2')+sdRow('3走前 2勝クラス','91','芝基準88・重み1')+sdFormula('M = (104×3 + 107×2 + 91×1) / 6 = '+sdRaw(mean)+'\n92 + 0.5 × (M − 92) = '+sdRaw(point))+sdNote('2026-12-19 発走後の検算。むぎ10:19〜10:27取得の表示指数を計算用と仮定。JRA出馬表でクラス照合済。指数の採用経路は独立監査待ち。正式能力点・事前登録には使用しません。');
+}
+function sdAbility(h,r){
+ return sdPostAbility(r,h)+sdRow('保存済み能力点',esc(sdRaw(score(h.scores[0]))))+sdRow('今回のクラス基準',esc(sdRaw(h.basic?.classBase)))+sdRunList(h,'ability')+sdNote('能力点の走別換算・補正・加重後原点は現行公開データに未接続。掲載指数/LVを能力計算値とみなして再計算しません。');
 }
 function sdReview(h){
  const v=score(h.scores[2]),ref=h.basic?.reviewRef,used=h.basic?.reviewUsed;
@@ -138,7 +147,7 @@ function sdMark(r,h){
 }
 function sdPanel(r,h,k){
  const labels={ability:'能力',condition:'条件',review:'回顧',market:'市場',total:'総合',mark:'印',d0:'調教',d1:'血統',d2:'厩舎',d3:'騎手'};
- const data=k==='ability'?sdAbility(h):k==='condition'?sdCondition(r,h):k==='review'?sdReview(h):k==='market'?sdMarket(r,h):k==='total'?sdTotal(r,h):k==='mark'?sdMark(r,h):/^d[0-3]$/.test(k)?sdNewGroup(r,h,+k[1]):'';
+ const data=k==='ability'?sdAbility(h,r):k==='condition'?sdCondition(r,h):k==='review'?sdReview(h):k==='market'?sdMarket(r,h):k==='total'?sdTotal(r,h):k==='mark'?sdMark(r,h):/^d[0-3]$/.test(k)?sdNewGroup(r,h,+k[1]):'';
  return '<div class=sd-head><b>'+esc(labels[k]||'')+'の計算内訳</b><button type=button onclick="toggleScoreDetail(\''+k+'\')" aria-label="内訳を閉じる">閉じる ×</button></div>'+data;
 }
 function sdPaint(dlg,k){
