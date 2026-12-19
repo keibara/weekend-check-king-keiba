@@ -73,7 +73,7 @@ function openCourse(i){const r=races[i];if(!r)return
  page=5;draw();window.scrollTo(0,0)}
 function scheduledPassed(r,now=Date.now()){const t=Date.parse(r.date+'T'+String(r.time||'').padStart(5,'0')+':00+09:00');return Number.isFinite(t)&&now>=t}
 function listing(r,i){
- const count=r.horses.filter(h=>!h.status).length,reviewed=r.horses.filter(h=>!h.status&&h.latestReview===true).length,condition=compactRaceClass(r),done=!!results[r.id],passed=!done&&scheduledPassed(r)
+ const count=r.horses.filter(h=>!h.status).length,reviewed=r.horses.filter(h=>!h.status&&h.latestReview===true).length,condition=compactRaceClass(r),done=!!results[r.id]||!!postRace(r),passed=!done&&scheduledPassed(r)
  return '<details class=racefold ontoggle="expand(this,'+i+')"><summary class="head compact-head"><div class=rhead><span class=rleft><b class=num>'+r.no+'R</b><time>'+esc(r.time)+'</time></span><span class=rmain><strong title="'+esc(r.name)+'">'+esc(compactRaceName(r))+'</strong>'+(condition?'<span class=rcondition title="'+esc(r.class??'')+'">'+esc(condition)+'</span>':'')+'<span class=rdata><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+esc(compactTrack(r.track))+'</b><span>'+count+'頭</span>'+(isDebut(r)?'':'<span title="前走の回顧掲載頭数">回顧 '+reviewed+'/'+count+'</span>')+'</span><span class=rbottom>'+status(r)+'</span></span><span class=rmeta><span class="rchip'+(done?' done':passed?' elapsed':'')+'" aria-label="'+(done?'結果済':passed?'発走予定時刻経過・結果未接続':'発走前')+'">'+(done?'結果済':passed?'時刻経過':'')+'</span></span></div></summary><div></div></details>'
 }
 let races
@@ -345,10 +345,10 @@ function refPlan(r){
 }
 
 function bets(){
- const r=races[race];return select(races.map(t=>t.no+'R '+esc(t.name)),race,'choose')+card('買い目候補（参考）',status(r)+refPlan(r))
+ const r=races[race];return postSummary(r.date)+select(races.map(t=>t.no+'R '+esc(t.name)),race,'choose')+(postRace(r)?postRacePanel(r):card('買い目候補（参考）',status(r)+refPlan(r)))
 }
 function research(){
-return card('分析','<p class=entry-notice>現在は出走情報と回顧の表示試験です。正式採点・独立検証の結果は掲載していません。</p>')
+return postSummary(days[day])+card('分析','<p class=entry-notice>正式採点・独立検証の結果は掲載していません。参考買い目収支は上記の事後再現です。</p>')
 }
 /* コース解説: 既存サイトのコース解説タブ構成を再現（競馬場チップ＋芝/ダート切替＋件数＋一覧＋解説展開）。
    データは courses.js（既存公開資料）のみ。コース図はJRA公式コース紹介ページのコース平面図を公式URL参照（出典・リンク付き） */
