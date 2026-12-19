@@ -72,11 +72,17 @@ function sdRawEvidence(r){
  return {e,sum,n,matched};
 }
 function sdJst(t){return t?String(t).slice(0,10)+' '+String(t).slice(11,16)+' JST':'―'}
+function sdFuku(a,q){
+ const t=Date.parse(q?.fukuAt),start=Date.parse(a?.e.startAt),end=Date.parse(a?.e.windowEnd);
+ if(!a||!q||!Number.isFinite(t)||t>=start||t>end||!/^([a-f0-9]{64})$/i.test(a.e.fukuRawSha256||'')||!a.e.fukuSourceUrl||!Number.isFinite(q.fukuLow)||!Number.isFinite(q.fukuHigh)||q.fukuLow<1||q.fukuHigh<q.fukuLow)return null;
+ return {range:q.fukuLow===q.fukuHigh?q.fukuLow+'倍':q.fukuLow+'〜'+q.fukuHigh+'倍',at:sdJst(q.fukuAt)};
+}
 function sdOddsStrip(r,h){
  if(h.status)return '<div class=sd-odds-strip>取消・除外｜オッズ・評価対象外</div>';
  const a=sdRawEvidence(r),q=a?.e.horses[h.horseId];if(!q)return '';
+ const f=sdFuku(a,q);
  const note=!a.e.sourceAt?'時刻未取得・市場HOLD':isDebut(r)?'新馬市場補正対象外':a.matched?'市場点照合済（締切証跡未接続）':'市場HOLD';
- return '<div class=sd-odds-strip><b>単勝 '+esc(q.odds)+'倍</b>　<b>'+esc(q.popularity)+'番人気</b>　複勝 ―<small>'+esc(sdJst(a.e.sourceAt))+'｜'+esc(note)+'</small></div>';
+ return '<div class=sd-odds-strip><b>単勝 '+esc(q.odds)+'倍</b>　<b>'+esc(q.popularity)+'番人気</b>　複勝 '+esc(f?.range??'―')+'<small>単勝 '+esc(sdJst(a.e.sourceAt))+'｜'+esc(note)+(f?'｜複勝 '+esc(f.at)+'（netkeiba）':'')+'</small></div>';
 }
 function sdMarket(r,h){
  if(h.status)return sdNote('取消・除外：市場評価対象外。');
@@ -87,11 +93,11 @@ function sdMarket(r,h){
   const {e,sum}=proof,{odds,popularity}=e.horses[h.horseId],p=1/odds/sum,x=n*p;
   out+=sdRow('単勝オッズ',esc(odds)+'倍')+sdRow('人気',esc(popularity)+'番人気','照合のみ・加点しない')+sdRow('オッズ時点',esc(e.sourceAt))+sdRow('取得時刻',esc(e.fetchedAt))+sdRow('逆数和',esc(sdRaw(sum)))+sdFormula('p = (1 / '+odds+') / '+sdRaw(sum)+' ≒ '+sdRaw(p)+'\nx = '+n+' × p ≒ '+sdRaw(x)+'\n公開点 = min(1, max(0, (x − 1) / 2)) ≒ '+sdRaw(v))+sdNote('出典：'+e.source+'／原票 SHA256：'+e.sha256);
  }else if(sdRawEvidence(r)){
-  const a=sdRawEvidence(r),{e,sum,matched}=a,{odds,popularity}=e.horses[h.horseId],p=1/odds/sum,x=n*p;
-  out+=sdRow('単勝オッズ',esc(odds)+'倍')+sdRow('人気',esc(popularity)+'番人気','照合のみ・加点しない')+sdRow('原票オッズ時点',esc(sdJst(e.sourceAt)),e.sourceAt?'JRA原票掲載時刻':'時刻未取得・市場HOLD')+sdRow('取得窓',esc(sdJst(e.windowStart)+'〜'+String(e.windowEnd).slice(11,16)),'個別取得時刻ではない')+sdRow('複勝','―','JRAアクセス不可のため未取得');
+  const a=sdRawEvidence(r),{e,sum,matched}=a,{odds,popularity}=e.horses[h.horseId],f=sdFuku(a,e.horses[h.horseId]),p=1/odds/sum,x=n*p;
+  out+=sdRow('単勝オッズ',esc(odds)+'倍')+sdRow('人気',esc(popularity)+'番人気','照合のみ・加点しない')+sdRow('原票オッズ時点',esc(sdJst(e.sourceAt)),e.sourceAt?'JRA原票掲載時刻':'時刻未取得・市場HOLD')+sdRow('取得窓',esc(sdJst(e.windowStart)+'〜'+String(e.windowEnd).slice(11,16)),'個別取得時刻ではない')+sdRow('複勝',esc(f?.range??'―'),f?'netkeiba原票時点 '+f.at+'（単勝と別時点・加点なし）':'未取得・証跡なし');
   if(matched)out+=sdRow('逆数和',esc(sdRaw(sum)))+sdFormula('p = (1 / '+odds+') / '+sdRaw(sum)+' ≒ '+sdRaw(p)+'\nx = '+n+' × p ≒ '+sdRaw(x)+'\n公開点 = min(1, max(0, (x − 1) / 2)) ≒ '+sdRaw(v))+sdNote('既公開市場点との算術照合済み。締切時刻証跡は原票にないため、新規適用・正式判定は行いません。');
   else out+=sdNote('市場評価HOLD。取得値は参考表示のみ。得点は新規計算・反映しません。');
-  out+=sdNote('出典：'+e.source+'／原票 SHA256：'+e.sha256);
+  out+=sdNote('出典：'+e.source+'／原票 SHA256：'+e.sha256)+(f?sdNote('複勝出典：netkeiba／原票 SHA256：'+e.fukuRawSha256):'');
  }else{
   out+=sdRow('単勝／人気／時刻','―','個別原票証跡未接続・不一致時は内訳保留')+sdFormula('p = (1 / 単勝オッズ) / 逆数和\nx = 有効出走頭数 × p\n公開点 = min(1, max(0, (x − 1) / 2))')+sdNote('オッズを逆算・推定しません。複勝は未接続。');
  }
