@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s), tabs=['開催情報','レース','WIN5','買い目・結果','分析','コース解説'],heads=['能力','条件','回顧','市場','総合（部分）'],colors=['#dc583c','#dfac32','#259983','#367ec8','#8563bd']
+﻿const $=s=>document.querySelector(s), tabs=['開催情報','レース','WIN5','買い目・結果','分析','コース解説'],heads=['能力','条件','回顧','市場','総合（部分）'],colors=['#dc583c','#dfac32','#259983','#367ec8','#8563bd']
 let page=1,day=0,v=0,race=0,plan=1,scope=0,ci=0,loaded,cv='東京',cs='all',query='',courseTarget=null
 const toggleSearch=()=>{const r=$('#searchRow'),open=r.classList.toggle('open');$('#searchBtn').setAttribute('aria-expanded',open);if(open)$('#searchInput').focus();else if(query){query='';$('#searchInput').value='';draw()}}
 const setQuery=q=>{query=q.trim();if(page!==1)page=1;draw()}
