@@ -1,5 +1,5 @@
-﻿const $=s=>document.querySelector(s), tabs=['開催情報','レース','WIN5','買い目・結果','分析','コース解説'],heads=['能力','条件','回顧','市場','総合（部分）'],colors=['#dc583c','#dfac32','#259983','#367ec8','#8563bd']
-let page=1,day=0,v=0,race=0,plan=1,scope=0,ci=0,loaded,cv='東京',cs='all',query='',courseTarget=null
+const $=s=>document.querySelector(s), tabs=['開催情報','レース','WIN5','買い目・結果','分析','コース解説'],heads=['能力','条件','回顧','市場','総合（部分）'],colors=['#dc583c','#dfac32','#259983','#367ec8','#8563bd']
+let page=1,day=(()=>{const t=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});const i=days.indexOf(t);return i>=0?i:(t>days[days.length-1]?days.length-1:0)})(),v=0,race=0,plan=1,scope=0,ci=0,loaded,cv='東京',cs='all',query='',courseTarget=null
 const toggleSearch=()=>{const r=$('#searchRow'),open=r.classList.toggle('open');$('#searchBtn').setAttribute('aria-expanded',open);if(open)$('#searchInput').focus();else if(query){query='';$('#searchInput').value='';draw()}}
 const setQuery=q=>{query=q.trim();if(page!==1)page=1;draw()}
 const join=(a,f)=>a.map(f).join(''), val=x=>x==null||x===''||['未取得','未判定','未接続','未設定'].includes(x)?'―':typeof x!=='object'?x:x.state==='確定値'?x.value:x.state==='暫定値'?'暫定 '+x.value:'―',row=(k,x)=>'<div class=row><span>'+k+'</span><b>'+val(x)+'</b></div>',rows=o=>join(Object.entries(o),([k,x])=>row(k,x)),fold=(k,x)=>'<details><summary>'+k+'</summary>'+x+'</details>',card=(k,x)=>'<section><h3>'+k+'</h3>'+x+'</section>'
