@@ -13,7 +13,7 @@ function sdButton(k,content,label){return '<button type=button class=sd-toggle d
 function scoreDetailTable(r,h){
  const newRace=isDebut(r),d=newRace?debutView(r,h):null,keys=newRace?['d0','d1','d2','d3','total','mark']:['ability','condition','review','market','total','mark'];
  const labels=newRace?[...debutHeads,'総合力','印']:[...heads,'印'];
- const values=newRace?[...d.parts.map(fmtScore),h.status?'―':fmtScore(d.total),h.status?'―':esc(d.mark)]:[score(h.scores[0])==null?dtMiss:fmtScore(score(h.scores[0])),...h.scores.slice(1,4).map((x,i)=>h.status&&i===2?dtMiss:signed(x)),h.status?dtMiss:fmtScore(score(h.scores[4])),h.status?dtMiss:dtMark(h)];
+ const values=newRace?[...d.parts.map(fmtScore),h.status?'―':fmtScore(d.total),esc(displayMark(r,h))]:[score(h.scores[0])==null?dtMiss:fmtScore(score(h.scores[0])),...h.scores.slice(1,4).map((x,i)=>h.status&&i===2?dtMiss:signed(x)),h.status?dtMiss:fmtScore(score(h.scores[4])),h.status?dtMiss:dtMark(h)];
  const cols=newRace?['20%','13%','13%','13%','13%','16%','12%']:['18%','13%','11%','11%','11%','19%','17%'];
  return '<table class="dt-eval sd-table"><colgroup>'+join(cols,w=>'<col style="width:'+w+'">')+'</colgroup><tr><th>騎手<br>斤量</th>'+join(labels,(label,i)=>'<th>'+sdButton(keys[i],esc(label),label)+'</th>')+'</tr><tr><td>'+esc(riderFull(h))+'<br>'+esc(fmtW(h.weight))+'</td>'+join(values,(val,i)=>'<td class="'+(keys[i]==='total'?'dt-total'+(!newRace?' rk'+rankOf(h.scores[4],h.totalRank||h.overallRank):''):keys[i]==='ability'?'dt-ab rk'+rankOf(h.scores[0],h.abilityRank):'')+'">'+sdButton(keys[i],val,labels[i])+'</td>')+'</tr></table><div class=sd-panel id=score-detail-panel hidden></div>';
 }
@@ -44,11 +44,33 @@ function sdReview(h){
  else content+=sdNote('新旧別・走別の換算式の対応は未接続。保存済み投入点のみ示します。');
  return content+sdRunList(h,'review')+sdNote('旧回顧25%は現行参考総合への換算。正式新等級とは区別。');
 }
+// Evidence never alters stored scores. Reject incomplete, stale, mismatched or post-cutoff data.
+function sdEvidence(r,e){
+ if(isDebut(r)||!e||e.raceId!==r.id||!e.source||!e.captureId||!/^([a-f0-9]{64})$/i.test(e.sha256||''))return null;
+ const times=[e.sourceAt,e.fetchedAt,e.cutoffAt,e.startAt];
+ if(!times.every(t=>typeof t==='string'&&/T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(t)&&Number.isFinite(Date.parse(t))))return null;
+ const [source,fetch,cutoff,start]=times.map(Date.parse);
+ if(source>fetch||fetch>cutoff||cutoff>=start)return null;
+ if(!r.date||!/^\d{1,2}:\d{2}$/.test(r.time||''))return null;
+ if(start!==Date.parse(r.date+'T'+r.time.padStart(5,'0')+':00+09:00'))return null;
+ const active=r.horses.filter(h=>!h.status),o=e.horses||{},ids=Object.keys(o);
+ if(!active.length||ids.length!==active.length||!active.every(h=>Object.hasOwn(o,h.horseId)&&Number.isFinite(o[h.horseId].odds)&&o[h.horseId].odds>=1&&Number.isInteger(o[h.horseId].popularity)&&o[h.horseId].popularity>=1&&o[h.horseId].popularity<=active.length))return null;
+ const sum=active.reduce((a,h)=>a+1/o[h.horseId].odds,0),n=active.length;
+ if(!active.every(h=>{const point=score(h.scores[3]);return Number.isFinite(point)&&Math.abs(point-Math.min(1,Math.max(0,(n/(o[h.horseId].odds*sum)-1)/2)))<=.000051}))return null;
+ return {e,sum,n};
+}
 function sdMarket(r,h){
  if(h.status)return sdNote('取消・除外：市場評価対象外。');
  if(isDebut(r))return sdNote('新馬用市場補正は未決定。通常戦L方式を流用しません。');
- const v=score(h.scores[3]);
- return sdRow('公開市場点',sdNum(v),v==null?'保留・未加算':'保存済み公開値')+sdRow('公開上限','＋1.0')+sdFormula('p = (1 / 単勝オッズ) / 逆数和\nx = 有効出走頭数 × p\n公開点 = min(1, max(0, (x − 1) / 2))')+sdNote('同時点の発走前単勝オッズ・時点証跡の内訳は未接続。計算済みの公開点がある場合のみ表示。');
+ const v=score(h.scores[3]),n=r.horses.filter(h=>!h.status).length,proof=sdEvidence(r,typeof MARKET_EVIDENCE==='undefined'?null:MARKET_EVIDENCE[r.id]);
+ let out=sdRow('公開市場点',sdNum(v),v==null?'HOLD・未加算':'保存済み公開値（最大＋1）')+sdRow('有効出走頭数',esc(n)+'頭','取消・除外を除く');
+ if(proof){
+  const {e,sum}=proof,{odds,popularity}=e.horses[h.horseId],p=1/odds/sum,x=n*p;
+  out+=sdRow('単勝オッズ',esc(odds)+'倍')+sdRow('人気',esc(popularity)+'番人気','照合のみ・加点しない')+sdRow('オッズ時点',esc(e.sourceAt))+sdRow('取得時刻',esc(e.fetchedAt))+sdRow('逆数和',esc(sdRaw(sum)))+sdFormula('p = (1 / '+odds+') / '+sdRaw(sum)+' ≒ '+sdRaw(p)+'\nx = '+n+' × p ≒ '+sdRaw(x)+'\n公開点 = min(1, max(0, (x − 1) / 2)) ≒ '+sdRaw(v))+sdNote('出典：'+e.source+'／原票 SHA256：'+e.sha256);
+ }else{
+  out+=sdRow('単勝／人気／時刻','―','個別原票証跡未接続・不一致時は内訳保留')+sdFormula('p = (1 / 単勝オッズ) / 逆数和\nx = 有効出走頭数 × p\n公開点 = min(1, max(0, (x − 1) / 2))')+sdNote('オッズを逆算・推定しません。複勝は未接続。');
+ }
+ return out;
 }
 function sdNewData(r,h,d){
  const q=sdData()?.newHorses?.[sdKey(r,h)];
@@ -73,13 +95,15 @@ function sdTotal(r,h){
   out+=sdNote(Math.abs(sum-f)<=.00501?'保存値精度で一致（表示は小数1桁）。':'保存値と内訳が一致しないため要確認。');
  }else out+=sdNote('欠測があるため加算過程は保留。');
  out+=sdRow('市場',sdNum(m),m==null?'未加算':'保存済み公開値')+sdRow('掲載総合',esc(sdRaw(t)));
+ if(Number.isFinite(m)&&!Number.isFinite(f))out+=sdNote('市場点算出済みでも市場前総合欠測のため総合・順位・印は保留。');
  if(Number.isFinite(m)&&Number.isFinite(f)&&Number.isFinite(t))out+=sdFormula(sdRaw(f)+' ＋ '+sdRaw(m)+' '+(Math.abs(f+m-t)<=.00501?'≒':'≠')+' '+sdRaw(t));
  return out+sdNote('掲載値の説明のみ。正式総合ではありません。');
 }
 function sdMark(r,h){
  if(h.status)return sdNote('取消・除外：印対象外。');
- const d=isDebut(r)?debutView(r,h):null,mark=displayMark(r,h),rank=d?null:h.basic?.preRank;
- return sdRow('掲載印',esc(mark))+(!d&&score(h.scores[3])==null?sdRow('市場前参考順位',esc(rank??'―')):'')+sdNote('参考順位による◎1位・○2位・▲3位・△4〜6位。新馬は同点に同じ印。正式印・正式消し判定ではありません。');
+ const d=isDebut(r)?debutView(r,h):null,mark=displayMark(r,h),rank=h.basic?.preRank,final=typeof BASIC_INFO!=='undefined'?BASIC_INFO[h.horseId]?.finalRank:null;
+ if(staleScratch(r))return sdNote('取消反映後の参考順位は再計算待ち。印・穴・消しは保留。');
+ return sdRow('掲載印',esc(mark))+(!d?sdRow('市場前参考順位',esc(rank??'―'))+sdRow('市場反映後参考順位',esc(final??'―')):'')+sdNote('参考順位による◎1位・○2位・▲3位・△4〜6位。新馬は同点に同じ印。穴・消しの数値境界は未承認のため未判定。正式印ではありません。');
 }
 function sdPanel(r,h,k){
  const labels={ability:'能力',condition:'条件',review:'回顧',market:'市場',total:'総合',mark:'印',d0:'調教',d1:'血統',d2:'厩舎',d3:'騎手'};
@@ -96,3 +120,4 @@ function sdPaint(dlg,k){
 }
 function toggleScoreDetail(key){const dlg=document.querySelector('dialog');if(!dlg||!detailNav)return;sdPaint(dlg,scoreDetailCurrent?.key===key?null:key)}
 function initScoreDetail(dlg){const key=dlg.open&&scoreDetailCurrent?.race===detailNav?.r?.id?scoreDetailCurrent.key:null;sdPaint(dlg,key)}
+
