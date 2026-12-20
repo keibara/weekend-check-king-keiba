@@ -56,3 +56,19 @@ function applyMarketHoldDisplay() {
   }
 }
 
+
+// 市場の算術参考試算（証跡HOLDとは独立）。元スコア/順位/印は一切書き換えない。
+function marketReferenceTrial(r){
+  if(!marketHold(r)||typeof MARKET_EVIDENCE==='undefined')return null;
+  const e=MARKET_EVIDENCE[r.id],active=r.horses.filter(h=>!h.status),n=active.length,o=e?.horses;
+  if(!e||!['20261220_1130','20261220_1400'].includes(e.captureId)||!o||!n||Object.keys(o).length!==n||
+    !active.every(h=>Number.isFinite(o[h.horseId]?.odds)&&o[h.horseId].odds>=1&&Number.isInteger(o[h.horseId].popularity)&&o[h.horseId].popularity>=1&&o[h.horseId].popularity<=n))return null;
+  const sum=active.reduce((a,h)=>a+1/o[h.horseId].odds,0),round=v=>Math.round(v*10000)/10000;
+  const rows=active.map(h=>{
+    const q=o[h.horseId],p=(1/q.odds)/sum,point=round(Math.min(1,Math.max(0,(n*p-1)/2))),pre=h.basic?.preMarket;
+    return {id:h.horseId,no:h.no,name:h.name,odds:q.odds,pop:q.popularity,point,pre:Number.isFinite(pre)?pre:null,total:Number.isFinite(pre)?round(pre+point):null,rank:null,mark:'―'};
+  }).sort((a,b)=>(b.total??-Infinity)-(a.total??-Infinity)||a.no-b.no);
+  let last=null,rank=0;rows.forEach((q,i)=>{if(q.total==null)return;if(q.total!==last)rank=i+1;last=q.total;q.rank=rank;q.mark=rank===1?'◎':rank===2?'○':rank===3?'▲':rank<=6?'△':'―'});
+  return {capture:e.captureId==='20261220_1400'?'14:00':'11:30',rows};
+}
+function marketReferenceHorse(r,h){return marketReferenceTrial(r)?.rows.find(q=>q.id===h.horseId)||null;}
