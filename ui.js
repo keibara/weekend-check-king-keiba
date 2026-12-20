@@ -77,11 +77,17 @@ function listing(r,i){
  return '<details class=racefold ontoggle="expand(this,'+i+')"><summary class="head compact-head"><div class=rhead><span class=rleft><b class=num>'+r.no+'R</b><time>'+esc(r.time)+'</time></span><span class=rmain><strong title="'+esc(r.name)+'">'+esc(compactRaceName(r))+'</strong>'+(condition?'<span class=rcondition title="'+esc(r.class??'')+'">'+esc(condition)+'</span>':'')+'<span class=rdata><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+esc(compactTrack(r.track))+'</b><span>'+count+'頭</span>'+(isDebut(r)?'':'<span title="前走の回顧掲載頭数">回顧 '+reviewed+'/'+count+'</span>')+'</span><span class=rbottom>'+status(r)+'</span></span><span class=rmeta><span class="rchip'+(done?' done':passed?' elapsed':'')+'" aria-label="'+(done?'結果済':passed?'発走予定時刻経過・結果未接続':'発走前')+'">'+(done?'結果済':passed?'時刻経過':'')+'</span></span></div></summary><div></div></details>'
 }
 let races
+function marketReferencePanel(r){
+  const a=marketReferenceTrial(r);if(!a)return '';
+  const f=x=>x==null?'―':Number(x.toFixed(2)).toString();
+  return '<details class=market-trial open><summary><b>市場加算後の参考試算</b> <small>'+a.capture+'取得分・証跡HOLD</small></summary><p class=sub>固定評価とは別の試算。最大＋1、取消・除外を除外。発走済みの予想記録は変更しません。</p><table class=market-trial-table><thead><tr><th>順位・印</th><th>馬名</th><th>単勝／人気</th><th>市場</th><th>参考総合</th></tr></thead><tbody>'+join(a.rows,q=>'<tr><td>'+esc(q.rank??'―')+' <b class="'+markClass(q.mark)+'">'+esc(q.mark)+'</b></td><td><b>'+esc(q.no)+'</b> '+esc(q.name)+'</td><td>'+esc(q.odds)+'倍<br><small>'+esc(q.pop)+'人気</small></td><td>'+ (q.point>0?'+':'')+f(q.point)+'</td><td><b>'+f(q.total)+'</b></td></tr>')+'</tbody></table></details>';
+}
+
 function expand(el,i){
 if(!el.open||!el.isConnected)return
 document.querySelectorAll('details.racefold[open]').forEach(d=>{if(d!==el)d.open=false})
 race=i; if(el.lastElementChild.childElementCount)return
-const r=races[i];if(isDebut(r)){el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r));sortRows(i,-1,1);return}
+const r=races[i];if(isDebut(r)){el.lastElementChild.innerHTML=marketReferencePanel(r)+'<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r));sortRows(i,-1,1);return}
 el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝接続過去走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r)+'<button onclick="choose('+i+');tabTo(3)">買い目・結果を開く</button>')
 sortRows(i,-1,1)
 }
