@@ -87,8 +87,8 @@ function expand(el,i){
 if(!el.open||!el.isConnected)return
 document.querySelectorAll('details.racefold[open]').forEach(d=>{if(d!==el)d.open=false})
 race=i; if(el.lastElementChild.childElementCount)return
-const r=races[i];if(isDebut(r)){el.lastElementChild.innerHTML=marketReferencePanel(r)+'<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r));sortRows(i,-1,1);return}
-el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝接続過去走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r)+'<button onclick="choose('+i+');tabTo(3)">買い目・結果を開く</button>')
+const r=races[i];if(isDebut(r)){el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r));sortRows(i,-1,1);return}
+el.lastElementChild.innerHTML=marketReferencePanel(r)+'<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝接続過去走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r)+'<button onclick="choose('+i+');tabTo(3)">買い目・結果を開く</button>')
 sortRows(i,-1,1)
 }
 function printRace(i){
