@@ -15,5 +15,6 @@ function initializeWeekend(){
   }
  }
  if(typeof applyBasicInfo==='function')applyBasicInfo()
+ if(typeof applyMarketHoldDisplay==='function')applyMarketHoldDisplay()
  freeze(pre);freeze(reviews)
 }
