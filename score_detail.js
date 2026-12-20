@@ -46,13 +46,18 @@ function sdReview(h){
 }
 // Evidence never alters stored scores. Reject incomplete, stale, mismatched or post-cutoff data.
 function sdEvidence(r,e){
- if(isDebut(r)||!e||e.raceId!==r.id||!e.source||!e.captureId||!/^([a-f0-9]{64})$/i.test(e.sha256||''))return null;
- const times=[e.sourceAt,e.fetchedAt,e.cutoffAt,e.startAt];
- if(!times.every(t=>typeof t==='string'&&/T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(t)&&Number.isFinite(Date.parse(t))))return null;
- const [source,fetch,cutoff,start]=times.map(Date.parse);
- if(source>fetch||fetch>cutoff||cutoff>=start)return null;
+ if(typeof marketHold==='function'&&marketHold(r)||isDebut(r)||!e||e.raceId!==r.id||!e.source||!e.captureId||!/^([a-f0-9]{64})$/i.test(e.sha256||''))return null;
+ // v5.4: 日付・原票/取得/発走/締切/取消反映・同時点証跡は market_time.js で一元検証。
+ // 欠測・逆転・発走後・前日・取消未反映はHOLD（証跡として採用しない）。
+ const mt=validateMarketTime({raceId:r.id,raceDate:r.date,startAt:e.startAt,cutoffAt:e.cutoffAt,
+  capturedAt:e.capturedAt||e.fetchedAt,sourceAt:e.sourceAt,windowStart:e.windowStart,windowEnd:e.windowEnd,
+  snapshotId:e.snapshotId||e.captureId,horses:r.horses.map(h=>{const se=(e.scratchEvidence||[]).find(x=>x.horseId===h.horseId)||{};return{name:h.name,status:h.status?(/除外/.test(h.status)?'除外':'取消'):'出走',
+   oddsStartAt:e.startAt,oddsSnapshotId:e.snapshotId||e.captureId,
+   scratchNotifiedAt:se.scratchNotifiedAt,scratchReflectedSnapshotId:se.scratchReflectedSnapshotId}})});
+ if(!mt.ok)return null;
  if(!r.date||!/^\d{1,2}:\d{2}$/.test(r.time||''))return null;
- if(start!==Date.parse(r.date+'T'+r.time.padStart(5,'0')+':00+09:00'))return null;
+ const start=Date.parse(e.startAt);
+ if(!Number.isFinite(start)||start!==Date.parse(r.date+'T'+r.time.padStart(5,'0')+':00+09:00'))return null;
  const active=r.horses.filter(h=>!h.status),o=e.horses||{},ids=Object.keys(o);
  if(!active.length||ids.length!==active.length||!active.every(h=>Object.hasOwn(o,h.horseId)&&Number.isFinite(o[h.horseId].odds)&&o[h.horseId].odds>=1&&Number.isInteger(o[h.horseId].popularity)&&o[h.horseId].popularity>=1&&o[h.horseId].popularity<=active.length))return null;
  const sum=active.reduce((a,h)=>a+1/o[h.horseId].odds,0),n=active.length;
@@ -66,9 +71,15 @@ function sdRawEvidence(r){
  const active=r.horses.filter(h=>!h.status),o=e.horses||{},n=active.length;
  if(!n||Object.keys(o).length!==n||!active.every(h=>{const q=o[h.horseId];return q&&Number.isFinite(q.odds)&&q.odds>=1&&Number.isInteger(q.popularity)&&q.popularity>=1&&q.popularity<=n}))return null;
  if(!r.date||!/^\d{1,2}:\d{2}$/.test(r.time||''))return null;
- const start=Date.parse(r.date+'T'+r.time.padStart(5,'0')+':00+09:00'),ws=Date.parse(e.windowStart),we=Date.parse(e.windowEnd),st=Date.parse(e.sourceAt);
- if(Date.parse(e.startAt)!==start||!Number.isFinite(ws)||!Number.isFinite(we)||ws>we||we>=start||(e.sourceAt!=null&&(!Number.isFinite(st)||st>we)))return null;
- const sum=active.reduce((a,h)=>a+1/o[h.horseId].odds,0),matched=!!e.marketMatched&&!isDebut(r)&&Number.isFinite(st)&&active.every(h=>Number.isFinite(score(h.scores[3]))&&Math.abs(score(h.scores[3])-Math.min(1,Math.max(0,(n/(o[h.horseId].odds*sum)-1)/2)))<=.000051);
+ const start=Date.parse(r.date+'T'+r.time.padStart(5,'0')+':00+09:00'),st=Date.parse(e.sourceAt);
+ if(Date.parse(e.startAt)!==start)return null;
+ // v5.3一元検証: 締切・取消反映等の証跡が欠ける場合は照合済みにしない（表示は参考のみ）。
+ const mt=validateMarketTime({raceId:r.id,raceDate:r.date,startAt:e.startAt,cutoffAt:e.cutoffAt,
+  capturedAt:e.capturedAt||e.fetchedAt,sourceAt:e.sourceAt,windowStart:e.windowStart,windowEnd:e.windowEnd,
+  snapshotId:e.snapshotId||e.captureId,horses:r.horses.map(h=>{const se=(e.scratchEvidence||[]).find(x=>x.horseId===h.horseId)||{};return{name:h.name,status:h.status?(/除外/.test(h.status)?'除外':'取消'):'出走',
+   oddsStartAt:e.startAt,oddsSnapshotId:e.snapshotId||e.captureId,
+   scratchNotifiedAt:se.scratchNotifiedAt,scratchReflectedSnapshotId:se.scratchReflectedSnapshotId}})});
+ const sum=active.reduce((a,h)=>a+1/o[h.horseId].odds,0),matched=!(typeof marketHold==='function'&&marketHold(r))&&mt.ok&&!!e.marketMatched&&!isDebut(r)&&Number.isFinite(st)&&active.every(h=>Number.isFinite(score(h.scores[3]))&&Math.abs(score(h.scores[3])-Math.min(1,Math.max(0,(n/(o[h.horseId].odds*sum)-1)/2)))<=.000051);
  return {e,sum,n,matched};
 }
 function sdJst(t){return t?String(t).slice(0,10)+' '+String(t).slice(11,16)+' JST':'―'}
@@ -81,7 +92,7 @@ function sdOddsStrip(r,h){
  if(h.status)return '<div class=sd-odds-strip>取消・除外｜オッズ・評価対象外</div>';
  const a=sdRawEvidence(r),q=a?.e.horses[h.horseId];if(!q)return '';
  const f=sdFuku(a,q);
- const note=!a.e.sourceAt?'時刻未取得・市場HOLD':isDebut(r)?'新馬市場補正対象外':a.matched?'市場点照合済（締切証跡未接続）':'市場HOLD';
+ const note=(typeof marketHold==='function'&&marketHold(r))?'証跡不足・市場HOLD':!a.e.sourceAt?'時刻未取得・市場HOLD':isDebut(r)?'新馬市場補正対象外':a.matched?'市場点照合済（締切証跡未接続）':'市場HOLD';
  return '<div class=sd-odds-strip><b>単勝 '+esc(q.odds)+'倍</b>　<b>'+esc(q.popularity)+'番人気</b>　複勝 '+esc(f?.range??'―')+'<small>単勝 '+esc(sdJst(a.e.sourceAt))+'｜'+esc(note)+(f?'｜複勝 '+esc(f.at)+'（netkeiba）':'')+'</small></div>';
 }
 function sdMarket(r,h){
@@ -94,7 +105,7 @@ function sdMarket(r,h){
   out+=sdRow('単勝オッズ',esc(odds)+'倍')+sdRow('人気',esc(popularity)+'番人気','照合のみ・加点しない')+sdRow('オッズ時点',esc(e.sourceAt))+sdRow('取得時刻',esc(e.fetchedAt))+sdRow('逆数和',esc(sdRaw(sum)))+sdFormula('p = (1 / '+odds+') / '+sdRaw(sum)+' ≒ '+sdRaw(p)+'\nx = '+n+' × p ≒ '+sdRaw(x)+'\n公開点 = min(1, max(0, (x − 1) / 2)) ≒ '+sdRaw(v))+sdNote('出典：'+e.source+'／原票 SHA256：'+e.sha256);
  }else if(sdRawEvidence(r)){
   const a=sdRawEvidence(r),{e,sum,matched}=a,{odds,popularity}=e.horses[h.horseId],f=sdFuku(a,e.horses[h.horseId]),p=1/odds/sum,x=n*p;
-  out+=sdRow('単勝オッズ',esc(odds)+'倍')+sdRow('人気',esc(popularity)+'番人気','照合のみ・加点しない')+sdRow('原票オッズ時点',esc(sdJst(e.sourceAt)),e.sourceAt?'JRA原票掲載時刻':'時刻未取得・市場HOLD')+sdRow('取得窓',esc(sdJst(e.windowStart)+'〜'+String(e.windowEnd).slice(11,16)),'個別取得時刻ではない')+sdRow('複勝',esc(f?.range??'―'),f?'netkeiba原票時点 '+f.at+'（単勝と別時点・加点なし）':'未取得・証跡なし');
+  out+=sdRow('単勝オッズ',esc(odds)+'倍')+sdRow('人気',esc(popularity)+'番人気','照合のみ・加点しない')+sdRow('原票オッズ時点',esc(sdJst(e.sourceAt)),Number.isFinite(Date.parse(e.sourceAt))?'JRA原票掲載時刻':'日時解析不可または欠測・市場HOLD')+sdRow('取得窓',esc(sdJst(e.windowStart)+'〜'+String(e.windowEnd).slice(11,16)),'個別取得時刻ではない')+sdRow('複勝',esc(f?.range??'―'),f?'netkeiba原票時点 '+f.at+'（単勝と別時点・加点なし）':'未取得・証跡なし');
   if(matched)out+=sdRow('逆数和',esc(sdRaw(sum)))+sdFormula('p = (1 / '+odds+') / '+sdRaw(sum)+' ≒ '+sdRaw(p)+'\nx = '+n+' × p ≒ '+sdRaw(x)+'\n公開点 = min(1, max(0, (x − 1) / 2)) ≒ '+sdRaw(v))+sdNote('既公開市場点との算術照合済み。締切時刻証跡は原票にないため、新規適用・正式判定は行いません。');
   else out+=sdNote('市場評価HOLD。取得値は参考表示のみ。得点は新規計算・反映しません。');
   out+=sdNote('出典：'+e.source+'／原票 SHA256：'+e.sha256)+(f?sdNote('複勝出典：netkeiba／原票 SHA256：'+e.fukuRawSha256):'');
@@ -133,6 +144,7 @@ function sdTotal(r,h){
 function sdMark(r,h){
  if(h.status)return sdNote('取消・除外：印対象外。');
  const d=isDebut(r)?debutView(r,h):null,mark=displayMark(r,h),rank=h.basic?.preRank,final=typeof BASIC_INFO!=='undefined'?BASIC_INFO[h.horseId]?.finalRank:null;
+ if(typeof marketHold==='function'&&marketHold(r))return sdRow('掲載参考印',esc(mark))+sdRow('市場前参考順位',esc(rank??'―'))+sdNote('市場評価HOLD。市場前固定値のみを表示。市場反映後の順位は保存履歴に保持し、現行の参考印には使用しません。');
  if(staleScratch(r))return sdNote('取消反映後の参考順位は再計算待ち。印・穴・消しは保留。');
  return sdRow('掲載印',esc(mark))+(!d?sdRow('市場前参考順位',esc(rank??'―'))+sdRow('市場反映後参考順位',esc(final??'―')):'')+sdNote('参考順位による◎1位・○2位・▲3位・△4〜6位。新馬は同点に同じ印。穴・消しの数値境界は未承認のため未判定。正式印ではありません。');
 }
