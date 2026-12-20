@@ -113,6 +113,7 @@ function sdMarket(r,h){
  }else{
   out+=sdRow('単勝／人気／時刻','―','個別原票証跡未接続・不一致時は内訳保留')+sdFormula('p = (1 / 単勝オッズ) / 逆数和\nx = 有効出走頭数 × p\n公開点 = min(1, max(0, (x − 1) / 2))')+sdNote('オッズを逆算・推定しません。複勝は未接続。');
  }
+ const trial=marketReferenceHorse(r,h);if(trial)out+=sdRow('市場参考試算',sdNum(trial.point),'証跡HOLD・固定評価には未加算')+sdRow('市場加算後参考総合',esc(sdRaw(trial.total)))+sdRow('参考試算順位・印',esc((trial.rank??'―')+'位 '+trial.mark));
  return out;
 }
 function sdNewData(r,h,d){
