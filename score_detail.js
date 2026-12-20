@@ -35,6 +35,7 @@ function sdRunList(h,kind){
  });
 }
 function sdAbility(h){
+ if(h.recoveryCandidate)return sdRow('暫定復旧能力',esc(sdRaw(h.recoveryCandidate.ability)))+sdFormula('(91 × 3 + 90 × 2 + 97 × 1) / 6 ≒ 91.666667\n92 ＋ (91.666667 − 92) × 0.5 ≒ 91.83')+sdRunList(h,'ability')+sdNote('能力復旧v2の候補。馬ID・実走順・掲載指数一致。指数原典の独立確認は未完了。正式能力ではありません。');
  return sdRow('保存済み能力点',esc(sdRaw(score(h.scores[0]))))+sdRow('今回のクラス基準',esc(sdRaw(h.basic?.classBase)))+sdRunList(h,'ability')+sdNote('能力点の走別換算・補正・加重後原点は現行公開データに未接続。掲載指数/LVを能力計算値とみなして再計算しません。');
 }
 function sdReview(h){
@@ -130,6 +131,7 @@ function sdTotal(r,h){
   const d=debutView(r,h),q=sdNewData(r,h,d);
   return q?join(q[3],(g,i)=>sdRow(sdData().newGroups[i][0],esc(sdRaw(g[1])),g[0]+'点分観測'))+sdFormula(q[3].map(g=>sdRaw(g[1])).join(' ＋ ')+' ≒ '+sdRaw(d.total))+sdNote('参考指数の丸め前各軸（表示は最大6桁）。市場点なし・正式等級未確定。') :sdRow('参考総合',esc(sdRaw(d.total)))+sdNote('詳細未接続・保留');
  }
+ if(h.recoveryCandidate)return sdRow('暫定復旧能力',esc(sdRaw(h.recoveryCandidate.ability)))+sdRow('条件',sdNum(0))+sdRow('回顧（未評価）',sdNum(null))+sdRow('市場（HOLD）',sdNum(null))+sdFormula('91.83 ＋ 0 ＝ 91.83')+sdRow('参考総合',esc(sdRaw(h.scores[4])))+sdNote('回顧未評価・市場未加算。正式総合・固定済み発走前記録には反映しません。');
  const b=h.basic||{},a=score(h.scores[0]),c=score(h.scores[1]),rv=score(h.scores[2]),m=score(h.scores[3]),t=score(h.scores[4]),f=b.preMarket;
  let out=sdRow('能力',esc(sdRaw(a)))+sdRow('条件',sdNum(c))+sdRow('回顧（投入分）',sdNum(rv))+sdRow('固定市場前総合',esc(sdRaw(f)));
  if([a,c,rv,f].every(Number.isFinite)){
@@ -144,7 +146,7 @@ function sdTotal(r,h){
 function sdMark(r,h){
  if(h.status)return sdNote('取消・除外：印対象外。');
  const d=isDebut(r)?debutView(r,h):null,mark=displayMark(r,h),rank=h.basic?.preRank,final=typeof BASIC_INFO!=='undefined'?BASIC_INFO[h.horseId]?.finalRank:null;
- if(typeof marketHold==='function'&&marketHold(r))return sdRow('掲載参考印',esc(mark))+sdRow('市場前参考順位',esc(rank??'―'))+sdNote('市場評価HOLD。市場前固定値のみを表示。市場反映後の順位は保存履歴に保持し、現行の参考印には使用しません。');
+ if(typeof marketHold==='function'&&marketHold(r))return sdRow('掲載参考印',esc(mark))+sdRow('市場前参考順位',esc(rank??'―'))+sdNote(r.recoveryReference?'市場評価HOLD。能力復旧1頭を含む参考順位に再計算。正式・固定順位は変更しません。◎1位・○2位・▲3位・△4〜6位。7位以下は印なし。':'市場評価HOLD。市場前固定値のみを表示。市場反映後の順位は保存履歴に保持し、現行の参考印には使用しません。');
  if(staleScratch(r))return sdNote('取消反映後の参考順位は再計算待ち。印・穴・消しは保留。');
  return sdRow('掲載印',esc(mark))+(!d?sdRow('市場前参考順位',esc(rank??'―'))+sdRow('市場反映後参考順位',esc(final??'―')):'')+sdNote('参考順位による◎1位・○2位・▲3位・△4〜6位。新馬は同点に同じ印。穴・消しの数値境界は未承認のため未判定。正式印ではありません。');
 }
