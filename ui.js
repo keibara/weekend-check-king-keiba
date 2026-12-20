@@ -36,10 +36,10 @@ const fmtW=w=>{const n=parseFloat(w);return Number.isFinite(n)?String(n):(w??'�
 const riderShort=h=>String(h.rider||'―').split(/[\s　]/)[0]
 const riderFull=h=>h.riderFull||h.rider||'―'
 const stars=(n,c)=>n==null?'<span class=off>―</span>':'<b class='+c+' aria-label="'+n+' / 5">'+'★'.repeat(n)+'☆'.repeat(5-n)+'</b>'
-const referenceFor=r=>{const q=typeof REF_TRIAL!=='undefined'?REF_TRIAL[r?.id]:null;if(!q)return null;const ids=r.horses.map(h=>h.horseId).sort();if(ids.length!==q.roster.length||ids.some((id,i)=>id!==q.roster[i]))return null;if(!q.new&&r.horses.some(h=>!h.status&&score(h.scores[4])!==q.sourceScores[h.horseId]))return null;return q}
+const referenceFor=r=>{if(typeof marketHold==='function'&&marketHold(r))return null;const q=typeof REF_TRIAL!=='undefined'?REF_TRIAL[r?.id]:null;if(!q)return null;const ids=r.horses.map(h=>h.horseId).sort();if(ids.length!==q.roster.length||ids.some((id,i)=>id!==q.roster[i]))return null;if(!q.new&&r.horses.some(h=>!h.status&&score(h.scores[4])!==q.sourceScores[h.horseId]))return null;return q}
 const staleScratch=r=>!!referenceFor(r)?.order?.some(id=>r.horses.some(h=>h.horseId===id&&h.status))
 const marketApplied=r=>!isDebut(r)&&r.horses.some(h=>!h.status)&&r.horses.filter(h=>!h.status).every(h=>score(h.scores[3])!=null)
-const status=r=>{const q=referenceFor(r);if(staleScratch(r))return '<div class=stats>信頼 ―　波乱 ―　<span class=ref-label>取消後再計算保留</span></div>';return q?'<div class=stats title="参考：保存済み点差・分布・取得率。勝率ではありません"><span>信頼 '+stars(q.stars,'gold')+' <small>'+q.trust+'</small></span><span title="固定暫定境界：55未満 / 55〜65未満 / 65〜75未満 / 75〜85未満 / 85以上（確率ではない）">波乱 '+(q.absoluteFlames==null?'―':'🔥'.repeat(q.absoluteFlames))+' <small>'+(q.upset==null?'―':q.upset)+'</small></span><span class=ref-label>'+ (isDebut(r)?'新馬参考':marketApplied(r)?'市場反映済':'市場前参考')+'</span></div>':'<div class=stats><span>信頼 '+stars(r.trust,'gold')+'</span><span>波乱 '+stars(r.upset,'red')+'</span></div>'}
+const status=r=>{if(typeof marketHold==='function'&&marketHold(r))return '<div class=stats>信頼 ―（保留）　波乱 ―（保留）　<span class=ref-label>市場評価HOLD・市場前参考</span></div>';const q=referenceFor(r);if(staleScratch(r))return '<div class=stats>信頼 ―　波乱 ―　<span class=ref-label>取消後再計算保留</span></div>';return q?'<div class=stats title="参考：保存済み点差・分布・取得率。勝率ではありません"><span>信頼 '+stars(q.stars,'gold')+' <small>'+q.trust+'</small></span><span title="固定暫定境界：55未満 / 55〜65未満 / 65〜75未満 / 75〜85未満 / 85以上（確率ではない）">波乱 '+(q.absoluteFlames==null?'―':'🔥'.repeat(q.absoluteFlames))+' <small>'+(q.upset==null?'―':q.upset)+'</small></span><span class=ref-label>'+ (isDebut(r)?'新馬参考':marketApplied(r)?'市場反映済':'市場前参考')+'</span></div>':'<div class=stats><span>信頼 '+stars(r.trust,'gold')+'</span><span>波乱 '+stars(r.upset,'red')+'</span></div>'}
 /* レース名の直後にクラス。データ側のクラス項目（class/クラス/raceClass等）がある場合のみ表示し、なければ捏造しない。
    レース名自体がクラス名（例「3歳以上2勝クラス」）の場合は重複表示しない */
 const raceClass=r=>{let c=r.class??r['クラス']??r.raceClass??r.race_class??r.gradeClass??r['条件']??null
@@ -334,6 +334,7 @@ function changeShotVariant(el){
  p.querySelector('.bp-total').textContent=g.combos.length+' / 60点';
 }
 function refPlan(r){
+ if(typeof marketHold==='function'&&marketHold(r))return '<p class=sub>買い目保留（市場評価HOLD・市場前参考順位のみ表示）</p>';
  const q=referenceFor(r),trial=staleScratch(r)?null:makeBetPatterns(q);if(!trial)return '<p class=sub>参考順位不足のため生成保留</p>';
  const ids=new Set(r.horses.filter(h=>!h.status).map(h=>h.horseId));
  if([...trial.plans.flatMap(p=>p.groups),...trial.variants].some(g=>g.combos.some(c=>c.some(id=>!ids.has(id)))))return '<p class=sub>出走馬照合不一致のため保留</p>';
@@ -437,6 +438,19 @@ const win5Sets=[
 {date:'2026-12-19',label:'12/19（土）',source:'https://www.jra.go.jp/kouza/yoko/2026/1219.pdf',ids:['202609050510','202606050510','202607040511','202609050511','202606050511'],notice:'12/19（土）対象5競走・JRA発売予定表確認済。枠順確定。選択は試算のみ。'},
 {date:'2026-12-20',label:'12/20（日）',source:'https://www.jra.go.jp/kouza/yoko/2026/1220.pdf',ids:['202606050610','202609050610','202607040611','202606050611','202609050611'],notice:'12/20（日）対象5競走・JRA発売予定表確認済。朝日杯FSのみ金曜確定枠順。残る4競走は木曜取得・枠順未発表。選択は試算のみ。'}]
 const win5Selected=new Map()
+// v5.3: WIN5選択状態をlocalStorageへ保存し再読込後に復元する。
+// 取消・除外馬の選択も保持し、要再選択表示を維持する（自動代替なし）。
+const W5_STORE_KEY='win5Selected_v1'
+function w5Save(){try{localStorage.setItem(W5_STORE_KEY,JSON.stringify(Object.fromEntries([...win5Selected].map(([k,v])=>[k,[...v]]))))}catch(e){}}
+function w5Restore(){
+ try{
+  const raw=localStorage.getItem(W5_STORE_KEY);if(!raw)return
+  const obj=JSON.parse(raw),valid=new Set(win5Sets.flatMap(x=>x.ids))
+  for(const [rid,ids] of Object.entries(obj||{}))
+   if(valid.has(rid)&&Array.isArray(ids))win5Selected.set(rid,new Set(ids.filter(x=>typeof x==='string')))
+ }catch(e){}
+}
+w5Restore()
 const win5Set=()=>win5Sets[day]
 const win5Races=()=>win5Set().ids.map(id=>pre.find(r=>r.id===id&&r.date===win5Set().date))
 const w5Priority=m=>({'◎':0,'○':1,'▲':2,'△':3,'―':4,'消':5,'消し':5}[m]??4)
@@ -445,6 +459,13 @@ const w5Picked=(r,h)=>!!win5Selected.get(r.id)?.has(h.horseId)
 function win5Totals(){
  const counts=win5Races().map(r=>r?r.horses.filter(h=>!h.status&&w5Picked(r,h)).length:0)
  return {counts,points:counts.reduce((a,b)=>a*b,1)}
+}
+// v5.2隔離接続: 既選択馬が全頭取消・除外の競走は「要再選択・0頭」と表示し、
+// 別馬を自動選択しない。他競走の選択は維持する（組み合わせ0点・0円）。
+function w5NeedsReselect(r){
+ const sel=win5Selected.get(r.id)
+ if(!sel||!sel.size)return false
+ return r.horses.filter(h=>!h.status&&sel.has(h.horseId)).length===0
 }
 function win5Chips(r,leg){
  const ordered=w5Ordered(r)
@@ -459,11 +480,13 @@ function win5Change(leg,slot,on){
  const r=win5Races()[leg],h=r?.horses.find(h=>h.slot===slot);if(!h||h.status)return
  if(!win5Selected.has(r.id))win5Selected.set(r.id,new Set())
  const set=win5Selected.get(r.id);on?set.add(h.horseId):set.delete(h.horseId)
+ w5Save()
  const {counts,points}=win5Totals()
  $('#w5points').textContent=points.toLocaleString('ja-JP')+'点'
  $('#w5cost').textContent=(points*100).toLocaleString('ja-JP')+'円'
  $('#w5progress').textContent=counts.filter(Boolean).length+'/5'
  const el=document.getElementById('w5count'+leg);if(el)el.textContent=counts[leg]+'頭'
+ const rs=document.getElementById('w5reselect'+leg);if(rs)rs.textContent=w5NeedsReselect(r)?'要再選択':''
  const chips=document.getElementById('w5chips'+leg)
  if(chips){const focused=chips.contains(document.activeElement);chips.innerHTML=win5Chips(r,leg);if(focused)chips.querySelector('[data-slot="'+slot+'"]')?.focus({preventScroll:true})}
  const check=document.getElementById('w5check'+leg+'-'+slot);if(check)check.checked=on
@@ -476,7 +499,7 @@ function win5Expand(leg){
 }
 function win5Clear(){
  win5Races().forEach((r,leg)=>{if(r)r.horses.filter(h=>w5Picked(r,h)).forEach(h=>win5Change(leg,h.slot,false))})
- win5Selected.clear()
+ win5Selected.clear();w5Save();win5Races().forEach((r,leg)=>{const rs=document.getElementById('w5reselect'+leg);if(rs)rs.textContent=''})
 }
 function win5Preset(mode){
  const rr=win5Races();if(rr.some(r=>!r||!referenceFor(r)||staleScratch(r))){return}
@@ -488,9 +511,9 @@ function win5Preset(mode){
 }
 function win5(){
  const rr=win5Races(),{counts,points}=win5Totals()
- return '<p class=entry-notice>'+win5Set().notice+'</p><p class=sub>参考候補：各競走の市場前順位。少点数1点、標準16点（最大1,600円/100円単位）。当日オッズ未評価。自動購入しません。</p><div class=pick><button onclick="win5Preset(\'small\')">少点数候補</button><button onclick="win5Preset(\'standard\')">標準候補</button></div>'
+ return '<p class=entry-notice>'+win5Set().notice+'</p>'+(rr.some(r=>r&&typeof marketHold==='function'&&marketHold(r))?'<p class=sub>市場評価HOLDを含むため一括候補は保留。手動選択のみ可能です。</p>':'')+'<p class=sub>参考候補：各競走の市場前順位。少点数1点、標準16点（最大1,600円/100円単位）。当日オッズ未評価。自動購入しません。</p><div class=pick><button '+(rr.some(r=>r&&typeof marketHold==='function'&&marketHold(r))?'disabled':'')+' onclick="win5Preset(\'small\')">少点数候補</button><button '+(rr.some(r=>r&&typeof marketHold==='function'&&marketHold(r))?'disabled':'')+' onclick="win5Preset(\'standard\')">標準候補</button></div>'
  +'<div class=w5total><div><small>選択済み</small><strong id=w5progress>'+counts.filter(Boolean).length+'/5</strong></div><div><small>組み合わせ</small><strong id=w5points>'+points.toLocaleString('ja-JP')+'点</strong></div><div><small>購入想定額</small><strong id=w5cost>'+(points*100).toLocaleString('ja-JP')+'円</strong></div></div>'
- +'<section class=w5list>'+join(rr,(r,leg)=>r?'<div class=w5leg><div class=w5head><button class=w5open id=w5open'+leg+' aria-controls=w5panel'+leg+' aria-expanded=false onclick="win5Expand('+leg+')"><small>第'+(leg+1)+'競走</small><strong>'+esc(r.venue)+r.no+'R</strong><small>'+esc(r.time)+'　<span class=w5arrow></span></small></button><div class=w5chips id=w5chips'+leg+' aria-label="馬の選択（上位8頭）">'+win5Chips(r,leg)+'</div><b class=w5count id=w5count'+leg+'>'+counts[leg]+'頭</b></div><div class=w5meta>'+status(r)+'</div><div class=w5panel id=w5panel'+leg+' hidden><p class=sub>'+esc(r.name)+'／'+esc(compactTrack(r.track))+'／'+(r.entryConfirmed?'枠順確定':'枠順未発表')+'　印順・同印は総合力順</p><div class=table>'+join(w5Ordered(r),h=>'<div class=w5detailrow><input id="w5check'+leg+'-'+h.slot+'" type=checkbox aria-label="'+esc(h.name)+'を選択" onchange="win5Change('+leg+','+h.slot+',this.checked)" '+(w5Picked(r,h)?'checked':'')+'>'+sharedHorseRow(r,h,'win5Horse('+leg+','+h.slot+')')+'</div>')+'</div></div></div>':'<div class=w5leg>第'+(leg+1)+'競走：未接続</div>')+'</section>'
+ +'<section class=w5list>'+join(rr,(r,leg)=>r?'<div class=w5leg><div class=w5head><button class=w5open id=w5open'+leg+' aria-controls=w5panel'+leg+' aria-expanded=false onclick="win5Expand('+leg+')"><small>第'+(leg+1)+'競走</small><strong>'+esc(r.venue)+r.no+'R</strong><small>'+esc(r.time)+'　<span class=w5arrow></span></small></button><div class=w5chips id=w5chips'+leg+' aria-label="馬の選択（上位8頭）">'+win5Chips(r,leg)+'</div><b class=w5count id=w5count'+leg+'>'+counts[leg]+'頭</b><b class=w5reselect id=w5reselect'+leg+'>'+(w5NeedsReselect(r)?'要再選択':'')+'</b></div><div class=w5meta>'+status(r)+'</div><div class=w5panel id=w5panel'+leg+' hidden><p class=sub>'+esc(r.name)+'／'+esc(compactTrack(r.track))+'／'+(r.entryConfirmed?'枠順確定':'枠順未発表')+'　印順・同印は総合力順</p><div class=table>'+join(w5Ordered(r),h=>'<div class=w5detailrow><input id="w5check'+leg+'-'+h.slot+'" type=checkbox aria-label="'+esc(h.name)+'を選択" onchange="win5Change('+leg+','+h.slot+',this.checked)" '+(w5Picked(r,h)?'checked':'')+'>'+sharedHorseRow(r,h,'win5Horse('+leg+','+h.slot+')')+'</div>')+'</div></div></div>':'<div class=w5leg>第'+(leg+1)+'競走：未接続</div>')+'</section>'
  +'<button type=button class=w5clear onclick="win5Clear()">全選択解除</button><p class=sub><a href="'+win5Set().source+'" target="_blank" rel="noopener">JRA対象レース出典</a>　実投票機能なし</p>'
 }
 
@@ -500,7 +523,7 @@ races=pre.filter(r=>r.date===days[day]&&r.venue===venues[v])
 if(race>=races.length)race=0
 $('#mode').textContent='試験公開 / 実出走情報'
 $('nav').innerHTML=buttons(tabs,page,'tabTo')
-const banner='<details class=entry-notice><summary>表示について（タップで開く）</summary><p>'+(races.every(r=>r.entryConfirmed)?'12/18 金曜確定版（14:11〜14:16取得）｜枠順・馬番確定、取消・騎手変更は金曜取得時点の情報（当日取消は各出馬表に反映）':races.some(r=>r.entryConfirmed)?'朝日杯FSのみ金曜確定。その他は木曜取得・枠順未発表、取消・変更未確認':'12/17 木曜取得版｜枠順・馬番未発表、取消・騎手変更未確認')+'。基本情報（能力指数・条件部分点・回顧点・クラス基準・市場前総合）は部分値表示。正式レースレベルは未確認のためクラス基準を表示。回顧列は総合に投入した回顧点のみ（未投入は0・加算なし）で、旧等級由来の参考回顧点は馬詳細に分離表示（総合未加算）。総合力列は市場前総合（部分）に市場点（L方式×0.5・最大+1、各レースの保存済みオッズ同時点）を加えた参考総合、印はその順位（◎1位・○2位・▲3位・△4〜6位）による暫定印で正式印ではない。正式評価は保留。信頼度・波乱度・買い目は別の参考試算（勝率や回収率ではない）。波乱度は点差に基づく参考指数の固定5段階（55・65・75・85を境界に区分）。通常戦・新馬戦とも同じ暫定境界。相対順位ではない。結果による判定精度は未検証。近走の指数・クラス基準は部分値（正式レースレベル未確認）。</p></details>'
+const banner='<details class=entry-notice><summary>表示について（タップで開く）</summary><p>'+(races.every(r=>r.entryConfirmed)?'12/18 金曜確定版（14:11〜14:16取得）｜枠順・馬番確定、取消・騎手変更は金曜取得時点の情報（当日取消は各出馬表に反映）':races.some(r=>r.entryConfirmed)?'朝日杯FSのみ金曜確定。その他は木曜取得・枠順未発表、取消・変更未確認':'12/17 木曜取得版｜枠順・馬番未発表、取消・騎手変更未確認')+'。基本情報（能力指数・条件部分点・回顧点・クラス基準・市場前総合）は部分値表示。正式レースレベルは未確認のためクラス基準を表示。回顧列は総合に投入した回顧点のみ（未投入は0・加算なし）で、旧等級由来の参考回顧点は馬詳細に分離表示（総合未加算）。市場評価HOLDでは市場前固定総合・参考印のみを表示し、信頼度・波乱度・買い目は保留。総合力列は市場前総合（部分）に市場点（L方式×0.5・最大+1、各レースの保存済みオッズ同時点）を加えた参考総合、印はその順位（◎1位・○2位・▲3位・△4〜6位）による暫定印で正式印ではない。正式評価は保留。信頼度・波乱度・買い目は別の参考試算（勝率や回収率ではない）。波乱度は点差に基づく参考指数の固定5段階（55・65・75・85を境界に区分）。通常戦・新馬戦とも同じ暫定境界。相対順位ではない。結果による判定精度は未検証。近走の指数・クラス基準は部分値（正式レースレベル未確認）。</p></details>'
 $('main').innerHTML=((page<=3)?'<div class=date-select>'+pick(['12/19 土','12/20 日'],day,'setDay')+'</div>'+(page===2?'<h2>WIN5</h2>':'<div class=flex><h2>'+esc(venues[v])+'</h2>'+pick(venues,v,'venue')+'</div>'+banner):'<h2>'+tabs[page]+'</h2>')+[
 ()=>{let {venue,date,天候,芝,ダート,クッション値,芝含水率,ダート含水率,...rest}=m;if(races.every(r=>r.entryConfirmed)){rest={...rest,出走取消:races.flatMap(r=>r.horses.filter(h=>h.status).map(h=>r.no+'R '+(h.no??'―')+'番 '+h.status)).join('／')||'表示なし（取得時点）',騎手変更:'表示なし（取得時点）',更新時刻:'12/18 14:11〜14:16 JST'}}const bias=(typeof TRACK_BIAS!=='undefined'&&TRACK_BIAS.date===date&&TRACK_BIAS.venues[venue])?card('馬場傾向（当日確定分・'+TRACK_BIAS.asOf+'時点）',rows(Object.fromEntries(Object.entries(TRACK_BIAS.venues[venue]).map(([k,x])=>[k,venue==='中京'&&k==='芝'?'集計内訳不足・確認待ち':x])))+'<p class=sub>当日結果の参考表示。集計対象数は原票照合待ち。市場前点には加算しません。</p>'):'';return card(venue+'競馬場',rows({平地レース数:races.length,出走頭数:races.reduce((n,r)=>n+r.horses.length,0),天候,芝,ダート,クッション値,芝含水率,ダート含水率}))+bias+card('馬場傾向・変更情報',rows(rest))},
 ()=>{const shown=races.map((r,i)=>[r,i]).filter(([r])=>!query||r.name.includes(query)||r.horses.some(h=>h.name.includes(query)));return '<section>'+(shown.length?join(shown,([r,i])=>listing(r,i)):'<p class=sub>「'+esc(query)+'」に一致するレース・馬はありません</p>')+'</section><small>確定レースは馬番順・未確定レースは馬名順／一覧の回顧＝前走回顧済み頭数／出馬表の回顧数＝接続過去走中の回顧掲載数</small>'},win5,bets,research,courses][page]()
