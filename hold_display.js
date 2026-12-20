@@ -14,9 +14,31 @@ const marketHold = r => marketHoldReason(r) != null;
 
 // initializeWeekend 内、applyBasicInfo 後・freeze 前に呼ばれる。
 // HOLDレースの馬表示値を市場前へ差し替える（市場点は表示しない）。
+// HQ: 12/20 たかし指示・対象1頭の参考能力復旧（正式固定データは不変）。
+// MUSE_ABILITY_RECOVERY_20261219_v2.zip SHA256 9c6f86dea05286abd66dc9db474d69f5d8401e1074cbc1bc29d9986f60893ab6
+function applyOceanRecovery(r) {
+  if(r.id!=='202606050611')return;
+  const h=r.horses.find(h=>h.horseId==='2021106766');
+  if(!h||h.status||h.basic?.preMarket!=null||h.basic?.classBase!==92||h.basic?.condition!==0||h.basic?.reviewUsed!=null)return;
+  // 同一走ID・実走順・保存指数を照合。推測補完しない。
+  const runs=['202606010111','202506050311','202508040412'].map((id,i)=>({id:'2021106766-'+id,order:i+1,index:[91,90,97][i]}));
+  if(typeof RUN_INFO==='undefined'||!runs.every(q=>h.runs.some(t=>t.runId===q.id&&t.actualOrder===q.order)&&RUN_INFO[q.id]?.[0]===q.index))return;
+  // 既存I1a、3:2:1、転向補正なし。納品候補の表示精度0.01に合わせる。
+  const weighted=(91*3+90*2+97)/6, ability=Math.round((92+(weighted-92)*0.5)*100)/100;
+  const eligible=r.horses.filter(x=>!x.status);
+  if(eligible.some(x=>x!==h&&!Number.isFinite(x.basic?.preMarket)))return;
+  h.recoveryCandidate={ability,weighted,source:'能力復旧v2・原典指数は独立検証未完了'};
+  r.recoveryReference=true;
+  h.basic={...h.basic,ability,preMarket:ability};
+  h.scores=[ability,0,null,null,ability];
+  const ranked=eligible.slice().sort((a,b)=>b.basic.preMarket-a.basic.preMarket||a.slot-b.slot);
+  ranked.forEach((x,i)=>{x.basic={...x.basic,preRank:i+1}});
+}
+
 function applyMarketHoldDisplay() {
   for (const r of pre) {
     if (!marketHold(r)) continue;
+    applyOceanRecovery(r);
     r.marketHold = true;
     r.marketHoldReason = marketHoldReason(r);
     for (const h of r.horses) {
