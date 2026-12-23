@@ -68,13 +68,13 @@ const reviewGradeClass=g=>/^(?:S|[ABCD][+−-]?)$/.test(String(g??''))?'grade-'+
 /* レース見出しから該当コース解説へ。競馬場・芝ダ・距離で対象を特定し、解説タブで該当行を開いてスクロール */
 const courseLink=(r,i)=>'<button type=button class=courselink aria-label="'+esc(r.venue)+' '+esc(r.track)+' のコース解説を開く" onclick="event.preventDefault();event.stopPropagation();openCourse('+i+')">コース解説 ›</button>'
 function openCourse(i){const r=races[i];if(!r)return
- const m=String(r.track||'').match(/(芝|ダート)\s*(\d+)\s*m/)
+ const m=String((typeof itTrack==='function'?itTrack(r):r.track)||'').match(/(芝|ダート)\s*(\d+)\s*m/)
  cv=r.venue;cs=m?m[1]:'all';courseTarget=m?{venue:r.venue,surface:m[1],distance:+m[2]}:null
  page=5;draw();window.scrollTo(0,0)}
 function scheduledPassed(r,now=Date.now()){const t=Date.parse(r.date+'T'+String(r.time||'').padStart(5,'0')+':00+09:00');return Number.isFinite(t)&&now>=t}
 function listing(r,i){
  const count=r.horses.filter(h=>!h.status).length,reviewed=r.horses.filter(h=>!h.status&&reviewLinkInfo(r,h).eligible.length>0).length,condition=compactRaceClass(r),done=!!results[r.id]||!!postRace(r),passed=!done&&scheduledPassed(r)
- return '<details class=racefold ontoggle="expand(this,'+i+')"><summary class="head compact-head"><div class=rhead><span class=rleft><b class=num>'+r.no+'R</b><time>'+esc(r.time)+'</time></span><span class=rmain><strong title="'+esc(r.name)+'">'+esc(compactRaceName(r))+'</strong>'+(condition?'<span class=rcondition title="'+esc(r.class??'')+'">'+esc(condition)+'</span>':'')+'<span class=rdata><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+esc(compactTrack(r.track))+'</b><span>'+count+'頭</span>'+(isDebut(r)?'':'<span title="対象日前に確認できる回顧がある頭数">回顧 '+reviewed+'/'+count+'</span>')+'</span><span class=rbottom>'+status(r)+'</span></span><span class=rmeta><span class="rchip'+(done?' done':passed?' elapsed':'')+'" aria-label="'+(done?'結果済':passed?'発走予定時刻経過・結果未接続':'発走前')+'">'+(done?'結果済':passed?'時刻経過':'')+'</span></span></div></summary><div></div></details>'
+ return '<details class=racefold ontoggle="expand(this,'+i+')"><summary class="head compact-head"><div class=rhead><span class=rleft><b class=num>'+r.no+'R</b><time>'+esc(r.time)+'</time></span><span class=rmain><strong title="'+esc(r.name)+'">'+esc(compactRaceName(r))+'</strong>'+(condition?'<span class=rcondition title="'+esc(r.class??'')+'">'+esc(condition)+'</span>':'')+'<span class=rdata><b class='+(r.track.startsWith('芝')?'grass':'sand')+'>'+esc(compactTrack(typeof itTrack==='function'?itTrack(r):r.track))+'</b><span>'+count+'頭</span>'+(isDebut(r)?'':'<span title="対象日前に確認できる回顧がある頭数">回顧 '+reviewed+'/'+count+'</span>')+'</span><span class=rbottom>'+status(r)+'</span></span><span class=rmeta><span class="rchip'+(done?' done':passed?' elapsed':'')+'" aria-label="'+(done?'結果済':passed?'発走予定時刻経過・結果未接続':'発走前')+'">'+(done?'結果済':passed?'時刻経過':'')+'</span></span></div></summary><div></div></details>'
 }
 let races
 function marketReferencePanel(r){
@@ -87,8 +87,8 @@ function expand(el,i){
 if(!el.open||!el.isConnected)return
 document.querySelectorAll('details.racefold[open]').forEach(d=>{if(d!==el)d.open=false})
 race=i; if(el.lastElementChild.childElementCount)return
-const r=races[i];if(isDebut(r)){el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div id="list'+i+'"></div>'+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r));sortRows(i,-1,1);return}
-el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝接続過去走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+marketReferencePanel(r)+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r)+'<button onclick="choose('+i+');tabTo(3)">買い目・結果を開く</button>')
+const r=races[i];if(isDebut(r)){el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div id="list'+i+'"></div>'+(typeof integratedCourse==='function'?integratedCourse(r)+integratedResults(r):'')+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r));sortRows(i,-1,1);return}
+el.lastElementChild.innerHTML='<div class=flex><h3>出馬表</h3><span class=flex>'+courseLink(r,i)+'<button class=printbtn onclick="printRace('+i+')">印刷</button></span></div><div class=legend><span>脚質 '+join(styles,(s,j)=>'<span class=sw style="background:'+colors[j]+'"></span>'+s+'　')+'</span><span>回顧数＝接続過去走中</span><span>未判定は「―」</span></div><div id="list'+i+'"></div>'+(typeof itHas==='function'&&itHas(r)?'<button class=printbtn onclick="choose('+i+');tabTo(3)">結果を開く</button>':marketReferencePanel(r)+paceBlock(r,i)+fold('買い目候補（参考）',refPlan(r)+'<button onclick="choose('+i+');tabTo(3)">買い目・結果を開く</button>'))
 sortRows(i,-1,1)
 }
 function printRace(i){
@@ -128,6 +128,7 @@ const markClass=m=>({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[m]|
 const hasAbilityReference=r=>typeof ABILITY_PREVIEW_DATA!=='undefined'&&!!ABILITY_PREVIEW_DATA[r.id]
 const referenceAbility=(r,h)=>ABILITY_PREVIEW_DATA[r.id]?.[h.horseId]?.score
 const normalHorseRow=(h,action,r)=>{
+ if(typeof itHas==='function'&&itHas(r))return integratedRow(h,action,r);
  const ref=hasAbilityReference(r),ability=ref?referenceAbility(r,h):score(h.scores[0]);
  return '<button class="horse'+(h.status?' scratched':'')+'"'+(h.status?' style="opacity:.45;filter:grayscale(1)"':'')+' onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+fmtW(h.weight)+'</b></span></strong><em class="rk'+(ref?'':rankOf(h.scores[4],h.totalRank||h.overallRank))+'">'+(ref?'―':fmtScore(score(h.scores[4])))+'</em><i class="'+(ref?'':({'◎':'mk1','○':'mk2','△':'mk3','▲':'mk-ippatsu'}[h.mark]||''))+'">'+(h.status?'<span style="font-size:.72em">'+h.status+'</span>':ref?'―':h.mark)+'</i><small class=rev title="回顧掲載数（接続過去走中）" style="'+frameStyle(h)+'">'+(h.runs.length?reviewLinkInfo(r,h).eligible.length+'/'+h.runs.length:'―')+'</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span><span class="ab" title="'+(ref?'I1a参考試算':'保存値')+'">'+fmtScore(ability)+(ref&&Number.isFinite(ability)?'<small style="display:block;font-size:.65em">参考</small>':'')+'</span>'+(ref?'<span class=miss title="新条件未確定">―</span>':signed(h.scores[1]))+(ref?'<span class=miss title="新回顧点未確定">―</span>':signed(reviewLinkInfo(r,h).eligible.length&&Number.isFinite(h.basic?.reviewUsed)?h.basic.reviewUsed:null))+signed(h.scores[3])+'</button>'
 }
@@ -141,13 +142,13 @@ function sortRows(i,k,d){
  const r=races[i],debut=isDebut(r)
  const label=(x,j)=>'<button class="'+(j===k?'on':'')+'" onclick="sortRows('+i+','+j+','+(j===k?-d:-1)+')">'+x+(j===k?(d===1?'↑':'↓'):'')+'</button>'
  const head=debut?'<div class="sort debut-sort">'+label(r.entryConfirmed?'馬番':'馬名',-1)+'<div class=debut-parts>'+join(debutHeads,x=>'<span>'+x+'</span>')+'</div>'+label('総合力',4)+'<span>印</span></div>':'<div class=sort>'+label(r.entryConfirmed?'馬番':'馬名',-1)+'<small>脚質</small>'+join(heads,label)+'<span>印</span></div>'
- const ordered=[...r.horses].sort(debut?(a,b)=>k<0?compare(-1,d)(a,b):((debutView(r,a).total==null?1:0)-(debutView(r,b).total==null?1:0))||d*((debutView(r,a).total??0)-(debutView(r,b).total??0))||a.slot-b.slot:(!debut&&hasAbilityReference(r)&&k>=0?(a,b)=>{
+ const ordered=(typeof itHas==='function'&&itHas(r)?itOrder(r,k,d):[...r.horses].sort(debut?(a,b)=>k<0?compare(-1,d)(a,b):((debutView(r,a).total==null?1:0)-(debutView(r,b).total==null?1:0))||d*((debutView(r,a).total??0)-(debutView(r,b).total??0))||a.slot-b.slot:(!debut&&hasAbilityReference(r)&&k>=0?(a,b)=>{
   if(!!a.status!==!!b.status)return a.status?1:-1
   const x=k===0?referenceAbility(r,a):k===3?score(a.scores[3]):null,y=k===0?referenceAbility(r,b):k===3?score(b.scores[3]):null
   return (!Number.isFinite(x)||!Number.isFinite(y)?Number(!Number.isFinite(x))-Number(!Number.isFinite(y)):d*(x-y))||a.slot-b.slot
- }:compare(k,d)))
+ }:compare(k,d))))
  detailOrders.set(r.id,ordered.map(h=>h.slot))
- $('#list'+i).innerHTML=(debut?'<p class=sub>新馬戦：参考指数（正式評価は保留）</p>':'')+'<div class=table>'+head+join(ordered,h=>sharedHorseRow(r,h,'horse('+i+','+h.slot+')'))+'</div>'+(!debut&&hasAbilityReference(r)?'<p class=sub>能力は I1a 参考試算。条件・回顧・総合・印は新方式の確定待ちです。旧保存値は馬詳細に残しています。</p>':'')+evidenceSummary(r)+(!debut&&typeof abilityPreview==='function'?abilityPreview(r):'')
+ $('#list'+i).innerHTML=(debut?'<p class=sub>新馬戦：参考指数（正式評価は保留）</p>':'')+'<div class=table>'+head+join(ordered,h=>sharedHorseRow(r,h,'horse('+i+','+h.slot+')'))+'</div>'+(!debut&&hasAbilityReference(r)?'<p class=sub>能力は I1a 参考試算。条件・回顧・総合・印は新方式の確定待ちです。旧保存値は馬詳細に残しています。</p>':'')+(typeof itHas==='function'&&itHas(r)?integratedSummary(r):evidenceSummary(r)+(!debut&&typeof abilityPreview==='function'?abilityPreview(r):''))
 }
 /* 個別馬詳細: 読みやすさ重視・表形式・情報漏れなし。基本は成績（競馬新聞の戦績欄イメージ）。
    欠測・未判定は「―」に統一し、データにない項目は推測で埋めず「―」で器だけ示す */
@@ -198,7 +199,7 @@ function agariCell(t,a){
  return {html:'<span class=dt-agari>'+dtDecimal(m[1])+'</span><span class=dt-rank>（'+esc(label)+'）</span>',reference:ref}
 }
 function runBlock(t){
- const a=reviews[t.runId],parts=dtReviewParts(a),ag=agariCell(t,a),fin=t.着順
+ const a=(typeof INTEGRATED_REVIEW_HOLD!=='undefined'&&INTEGRATED_REVIEW_HOLD.has(t.runId))?null:reviews[t.runId],parts=dtReviewParts(a),ag=agariCell(t,a),fin=t.着順
  const grade=a?String(a.grade??'―'):(t.reviewStatus||'未回顧')
  const gradeClass=a?reviewGradeClass(grade):'grade-none'
  const label=[t.actualOrder?'実走 '+t.actualOrder+'走前':'実走順 保留・枠外',dtRaceLabel(t),t.馬場?'馬場 '+t.馬場:'馬場 ―'].filter(Boolean).join('・')
@@ -244,11 +245,11 @@ const order=explicitRace?w5Ordered(r).map(t=>t.slot):(detailOrders.get(r.id)||r.
 if(isDebut(r)){debutDetail(r,h,dlg);return}
 const total=score(h.scores[4]),totalCls='rk'+rankOf(h.scores[4],h.totalRank||h.overallRank)
 const pros=r.pros?.startsWith(h.no+'番')?r.pros:null,cons=r.cons?.startsWith(h.no+'番')?r.cons:null
-if(!h)return;const reviewed=h.runs.filter(t=>reviews[t.runId]).length
+if(!h)return;const reviewed=h.runs.filter(t=>reviews[t.runId]&&!INTEGRATED_REVIEW_HOLD.has(t.runId)).length
 dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">×</button></div><div class=dt-body>'
 
-+'<h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+(compactRaceClass(r)?'（'+esc(compactRaceClass(r))+'）':'')+'・'+esc(compactTrack(r.track))+'</span></h3>'
-+scoreDetailTable(r,h)
++'<h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+(compactRaceClass(r)?'（'+esc(compactRaceClass(r))+'）':'')+'・'+esc(compactTrack(typeof itTrack==='function'?itTrack(r):r.track))+'</span></h3>'
++scoreDetailTable(r,h)+(typeof integratedHorseResult==='function'?integratedHorseResult(r,h):'')
 +'<h3 class=dt-h>脚質（接続過去走）'+(h.style!=null?'<span class=dt-mainstyle>主：'+styles[h.style]+'</span>':'')+'</h3>'+styleBar(h)
 +((!pros&&!cons&&!(h.basis||[]).some(b=>b&&b!=='未判定'))?'<table class=dt-materials><tr><td class="dt-lab lab-basis">好材料・懸念・根拠</td><td>未登録</td></tr></table>':'<table class=dt-materials>'
 +'<tr><td class="dt-lab lab-pros">好材料</td><td>'+(pros?esc(pros):dtMiss)+'</td></tr>'
@@ -528,7 +529,7 @@ function win5(){
  const rr=win5Races(),{counts,points}=win5Totals()
  return '<p class=entry-notice>'+win5Set().notice+'</p>'+(rr.some(r=>r&&typeof marketHold==='function'&&marketHold(r))?'<p class=sub>市場評価HOLDを含むため一括候補は保留。手動選択のみ可能です。</p>':'')+'<p class=sub>参考候補：各競走の市場前順位。少点数1点、標準16点（最大1,600円/100円単位）。当日オッズ未評価。自動購入しません。</p><div class=pick><button '+(rr.some(r=>r&&typeof marketHold==='function'&&marketHold(r))?'disabled':'')+' onclick="win5Preset(\'small\')">少点数候補</button><button '+(rr.some(r=>r&&typeof marketHold==='function'&&marketHold(r))?'disabled':'')+' onclick="win5Preset(\'standard\')">標準候補</button></div>'
  +'<div class=w5total><div><small>選択済み</small><strong id=w5progress>'+counts.filter(Boolean).length+'/5</strong></div><div><small>組み合わせ</small><strong id=w5points>'+points.toLocaleString('ja-JP')+'点</strong></div><div><small>購入想定額</small><strong id=w5cost>'+(points*100).toLocaleString('ja-JP')+'円</strong></div></div>'
- +'<section class=w5list>'+join(rr,(r,leg)=>r?'<div class=w5leg><div class=w5head><button class=w5open id=w5open'+leg+' aria-controls=w5panel'+leg+' aria-expanded=false onclick="win5Expand('+leg+')"><small>第'+(leg+1)+'競走</small><strong>'+esc(r.venue)+r.no+'R</strong><small>'+esc(r.time)+'　<span class=w5arrow></span></small></button><div class=w5chips id=w5chips'+leg+' aria-label="馬の選択（上位8頭）">'+win5Chips(r,leg)+'</div><b class=w5count id=w5count'+leg+'>'+counts[leg]+'頭</b><b class=w5reselect id=w5reselect'+leg+'>'+(w5NeedsReselect(r)?'要再選択':'')+'</b></div><div class=w5meta>'+status(r)+'</div><div class=w5panel id=w5panel'+leg+' hidden><p class=sub>'+esc(r.name)+'／'+esc(compactTrack(r.track))+'／'+(r.entryConfirmed?'枠順確定':'枠順未発表')+'　印順・同印は総合力順</p><div class=table>'+join(w5Ordered(r),h=>'<div class=w5detailrow><input id="w5check'+leg+'-'+h.slot+'" type=checkbox aria-label="'+esc(h.name)+'を選択" onchange="win5Change('+leg+','+h.slot+',this.checked)" '+(w5Picked(r,h)?'checked':'')+'>'+sharedHorseRow(r,h,'win5Horse('+leg+','+h.slot+')')+'</div>')+'</div></div></div>':'<div class=w5leg>第'+(leg+1)+'競走：未接続</div>')+'</section>'
+ +'<section class=w5list>'+join(rr,(r,leg)=>r?'<div class=w5leg><div class=w5head><button class=w5open id=w5open'+leg+' aria-controls=w5panel'+leg+' aria-expanded=false onclick="win5Expand('+leg+')"><small>第'+(leg+1)+'競走</small><strong>'+esc(r.venue)+r.no+'R</strong><small>'+esc(r.time)+'　<span class=w5arrow></span></small></button><div class=w5chips id=w5chips'+leg+' aria-label="馬の選択（上位8頭）">'+win5Chips(r,leg)+'</div><b class=w5count id=w5count'+leg+'>'+counts[leg]+'頭</b><b class=w5reselect id=w5reselect'+leg+'>'+(w5NeedsReselect(r)?'要再選択':'')+'</b></div><div class=w5meta>'+status(r)+'</div><div class=w5panel id=w5panel'+leg+' hidden><p class=sub>'+esc(r.name)+'／'+esc(compactTrack(typeof itTrack==='function'?itTrack(r):r.track))+'／'+(r.entryConfirmed?'枠順確定':'枠順未発表')+'　印順・同印は総合力順</p><div class=table>'+join(w5Ordered(r),h=>'<div class=w5detailrow><input id="w5check'+leg+'-'+h.slot+'" type=checkbox aria-label="'+esc(h.name)+'を選択" onchange="win5Change('+leg+','+h.slot+',this.checked)" '+(w5Picked(r,h)?'checked':'')+'>'+sharedHorseRow(r,h,'win5Horse('+leg+','+h.slot+')')+'</div>')+'</div></div></div>':'<div class=w5leg>第'+(leg+1)+'競走：未接続</div>')+'</section>'
  +'<button type=button class=w5clear onclick="win5Clear()">全選択解除</button><p class=sub><a href="'+win5Set().source+'" target="_blank" rel="noopener">JRA対象レース出典</a>　実投票機能なし</p>'
 }
 
@@ -538,7 +539,7 @@ races=pre.filter(r=>r.date===days[day]&&r.venue===venues[v])
 if(race>=races.length)race=0
 $('#mode').textContent='公開確認版 / 12月19・20日'
 $('nav').innerHTML=buttons(tabs,page,'tabTo')
-const banner='<details class=entry-notice><summary>表示について（タップで開く）</summary><p>'+(races.every(r=>r.entryConfirmed)?'12/18 金曜確定版（14:11〜14:16取得）｜枠順・馬番確定、取消・騎手変更は金曜取得時点の情報（当日取消は各出馬表に反映）':races.some(r=>r.entryConfirmed)?'朝日杯FSのみ金曜確定。その他は木曜取得・枠順未発表、取消・変更未確認':'12/17 木曜取得版｜枠順・馬番未発表、取消・騎手変更未確認')+'。基本情報（能力指数・条件部分点・回顧点・クラス基準・市場前総合）は部分値表示。正式レースレベルは未確認のためクラス基準を表示。回顧列は総合に投入した回顧点のみ（未投入は0・加算なし）で、旧等級由来の参考回顧点は馬詳細に分離表示（総合未加算）。市場評価HOLDでは市場前固定総合・参考印のみを表示し、信頼度・波乱度・買い目は保留。総合力列は市場前総合（部分）に市場点（L方式×0.5・最大+1、各レースの保存済みオッズ同時点）を加えた参考総合、印はその順位（◎1位・○2位・▲3位・△4〜6位）による暫定印で正式印ではない。正式評価は保留。信頼度・波乱度・買い目は別の参考試算（勝率や回収率ではない）。波乱度は点差に基づく参考指数の固定5段階（55・65・75・85を境界に区分）。通常戦・新馬戦とも同じ暫定境界。相対順位ではない。結果による判定精度は未検証。近走の指数・クラス基準は部分値（正式レースレベル未確認）。</p></details>'
+const banner='<details class=entry-notice><summary>統合参考版の表示について</summary><p>12/19・20の能力I1a参考、条件v5実比較の試験点、市場参考を表示します。総合・印は確認済み項目による部分参考です。新回顧点・代替・競合・減点は保留。コース判定に事後情報を含みます。結果は評価入力に使用しません。新馬は専用評価です。正式採点・予測成績は未確定です。</p></details>'
 $('main').innerHTML=((page<=3)?'<div class=date-select>'+pick(['12/19 土','12/20 日'],day,'setDay')+'</div>'+(page===2?'<h2>WIN5</h2>':'<div class=flex><h2>'+esc(venues[v])+'</h2>'+pick(venues,v,'venue')+'</div>'+banner):'<h2>'+tabs[page]+'</h2>')+[
 ()=>{let {venue,date,天候,芝,ダート,クッション値,芝含水率,ダート含水率,...rest}=m;if(races.every(r=>r.entryConfirmed)){rest={...rest,出走取消:races.flatMap(r=>r.horses.filter(h=>h.status).map(h=>r.no+'R '+(h.no??'―')+'番 '+h.status)).join('／')||'表示なし（取得時点）',騎手変更:'表示なし（取得時点）',更新時刻:'12/18 14:11〜14:16 JST'}}const tb=date==='2026-12-20'&&typeof TRACK_BIAS_SUNDAY!=='undefined'?TRACK_BIAS_SUNDAY:typeof TRACK_BIAS!=='undefined'?TRACK_BIAS:null;const bias=(tb&&tb.date===date&&tb.venues[venue])?card('馬場傾向（当日確定分・'+tb.asOf+'時点）',rows(Object.fromEntries(Object.entries(tb.venues[venue]).map(([k,x])=>[k,date==='2026-12-19'&&venue==='中京'&&k==='芝'?'集計内訳不足・確認待ち':x])))+(date==='2026-12-20'?'<p class=sub>出典：netkeiba（14:51〜14:53取得）。平地27R・障害1R除外。中山7Rは3着同着。内＝1〜4枠、外＝5〜8枠。4角前＝1〜4番手、中＝5〜8、後＝9以降。中山10R・阪神10R・各場11/12Rは未確定・対象外。出走母数で補正していない参考集計で、市場前点には加算しません。</p>':'<p class=sub>当日結果の参考表示。集計対象数は原票照合待ち。市場前点には加算しません。</p>')):'';return card(venue+'競馬場',rows({平地レース数:races.length,出走頭数:races.reduce((n,r)=>n+r.horses.length,0),天候,芝,ダート,クッション値,芝含水率,ダート含水率}))+bias+card('馬場傾向・変更情報',rows(rest))},
 ()=>{const shown=races.map((r,i)=>[r,i]).filter(([r])=>!query||r.name.includes(query)||r.horses.some(h=>h.name.includes(query)));return '<section>'+(shown.length?join(shown,([r,i])=>listing(r,i)):'<p class=sub>「'+esc(query)+'」に一致するレース・馬はありません</p>')+'</section><small>確定レースは馬番順・未確定レースは馬名順／一覧の回顧＝前走回顧済み頭数／出馬表の回顧数＝接続過去走中の回顧掲載数</small>'},win5,bets,research,courses][page]()
@@ -547,5 +548,6 @@ if(page===5&&courseTarget){const el=document.getElementById('course-target')
   requestAnimationFrame(()=>el.scrollIntoView({block:'start'}))}}
 }
 draw()
+
 
 
