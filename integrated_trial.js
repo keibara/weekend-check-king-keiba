@@ -4,12 +4,12 @@ const itSigned=x=>Number.isFinite(x)?(x>0?'+':'')+itNum(x):'―';
 const itData=(r,h)=>typeof INTEGRATED_TRIAL!=='undefined'?INTEGRATED_TRIAL[r.id]?.[h.horseId]:null;
 const itHas=r=>!!INTEGRATED_TRIAL[r.id]&&!isDebut(r);
 const itAbility=(r,h)=>ABILITY_PREVIEW_DATA[r.id]?.[h.horseId]?.score;
-const itCondition=(r,h)=>{const x=itData(r,h);return x?.[3]==='実比較あり'&&Number.isFinite(x[0])?x[0]:null};
-const itMarket=(r,h)=>itData(r,h)?.[5]??null;
+const itCondition=(r,h)=>typeof kfCondition==='function'?kfCondition(r,h):null;
+const itMarket=(r,h)=>typeof kfMarket==='function'?kfMarket(r,h):null;
 const itLegacyReview=(r,h)=>!h.status&&reviewLinkInfo(r,h).eligible.length&&Number.isFinite(h.basic?.reviewUsed)?h.basic.reviewUsed:null;
 const itReviewLabel=(r,h)=>{const v=itLegacyReview(r,h);return v==null?'―':'旧'+itSigned(v)};
-const itTotal=(r,h)=>{const a=itAbility(r,h);return h.status||!Number.isFinite(a)?null:a+(itCondition(r,h)??0)*0.25+(itMarket(r,h)??0)};
-const itValue=(r,h,k)=>[itAbility(r,h),itCondition(r,h),null,itMarket(r,h),itTotal(r,h)][k];
+const itTotal=(r,h)=>typeof kfTotal==='function'?kfTotal(r,h):null;
+const itValue=(r,h,k)=>[itAbility(r,h),itCondition(r,h),typeof kfReview==='function'?kfReview(r,h):null,itMarket(r,h),itTotal(r,h)][k];
 function itOrder(r,k=4,d=-1){
  return [...r.horses].sort((a,b)=>{
   if(!!a.status!==!!b.status)return a.status?1:-1;
