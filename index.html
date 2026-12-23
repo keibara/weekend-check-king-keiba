@@ -433,6 +433,24 @@ dialog{touch-action:pan-y pinch-zoom;overflow-x:hidden}
  .sort button{min-height:38px}
 }
 .ref-label{font-size:10px;color:#64748b}.ref-bet{padding:8px 0;border-bottom:1px solid #dbe3ed;line-height:1.6;overflow-wrap:anywhere}.ref-bet div{margin-top:2px;font-size:13px}.stats small{font-size:10px} </style>
+<style>
+.evidence-summary,.ability-preview{margin:12px 0;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px}
+.evidence-summary summary,.ability-preview summary{cursor:pointer;font-weight:700;line-height:1.5}
+.evidence-summary p{font-size:13px;line-height:1.55;color:#334155}
+.evidence-grid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:5px;padding:5px 0;border-bottom:1px solid #e2e8f0;font-size:13px}
+.evidence-grid span{text-align:right;font-variant-numeric:tabular-nums}
+.evidence-label{font-weight:700;color:#475569}
+.ability-preview table{table-layout:fixed;overflow-wrap:anywhere}
+.ability-preview td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:560px){
+ .ability-preview table,.ability-preview thead,.ability-preview tbody{display:block;width:100%}
+ .ability-preview thead{display:none}
+ .ability-preview tr{display:grid;grid-template-columns:32px minmax(0,1fr) 64px;gap:4px;padding:7px 0;border-bottom:1px solid #cbd5e1}
+ .ability-preview td{display:block;padding:0;min-width:0}
+ .ability-preview td:nth-child(4){grid-column:2 / 4;font-size:12px;color:#475569}
+ .ability-preview td:nth-child(3){text-align:right}
+}
+</style>
 <header><div class=flex><b>週末チェック きんぐ競馬</b><span class=flex><small id=mode></small><button class=icon-btn id=searchBtn aria-label="馬名・レース名で検索" aria-expanded="false" onclick="toggleSearch()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></span></div></header><aside style="padding:8px 16px;background:#eaf2ff;color:#18386a;font-size:13px">12月19日・20日確認版｜事後取得情報を含む参考表示。正式な発走前採点・予測成績は未確定です。</aside><div class=searchrow id=searchRow><div><input id=searchInput type=search placeholder="馬名・レース名で検索" aria-label="検索" oninput="setQuery(this.value)"></div></div><div style="background:white"><nav></nav></div><main></main><dialog></dialog>
 <script src="weekend.js?v=1220hq57"></script><script src="20261219_chukyo.js?v=1219sun1"></script><script src="20261219_hanshin.js?v=1219rev1"></script><script src="20261219_nakayama.js?v=1219sun1"></script><script src="20261220_chukyo.js?v=1219sun1"></script><script src="20261220_hanshin.js?v=1219sun1"></script><script src="20261220_nakayama.js?v=1220no2"></script><script src="basic_info.js?v=1220mkt1400"></script><script src="run_info.js?v=1219idx1"></script><script src="market_evidence.js?v=1220ev1400"></script><script src="hold_display.js?v=1220mktref1"></script><script>initializeWeekend()</script><script src="reference_trial.js?v=1220mkt1400"></script><script src="pace_trial.js?v=1219pace1"></script><script src="pace_courses.js?v=1219pace1"></script><script src="pace_render.js?v=1219scr1"></script><script src="race_lv.js?v=1219lv4"></script>
 <script src="score_detail_data.js?v=1219sun1"></script><script src="market_time.js?v=1220hq57"></script><script src="score_detail.js?v=1220mktref1"></script><script src="track_bias.js?v=1220bias1453"></script>
@@ -442,7 +460,7 @@ dialog{touch-action:pan-y pinch-zoom;overflow-x:hidden}
 .w5reselect{color:#b33b35;font-size:12px;white-space:nowrap}.w5reselect:empty{display:none}
 .market-trial{margin:10px 0;padding:10px;background:#f1f7fa;border:1px solid #bdcfdf;border-radius:8px}.market-trial summary{cursor:pointer;color:#24486d}.market-trial summary small{font-size:11px;color:#52637a}.market-trial-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.market-trial-table td,.market-trial-table th{padding:5px 3px;border-bottom:1px solid #cfdae6;text-align:right}.market-trial-table th:first-child,.market-trial-table td:first-child{width:17%;text-align:left;white-space:nowrap}.market-trial-table th:nth-child(2),.market-trial-table td:nth-child(2){width:32%;text-align:left;overflow-wrap:anywhere}.market-trial-table th:nth-child(3),.market-trial-table td:nth-child(3){width:20%;white-space:nowrap}.market-trial-table th:nth-child(4),.market-trial-table td:nth-child(4){width:13%;white-space:nowrap}.market-trial-table th:last-child,.market-trial-table td:last-child{width:18%;white-space:nowrap}.market-trial-table td:last-child{color:#2158ae}
 </style>
-<script src="post_results.js?v=1219hq35"></script><script src="post_result_render.js?v=1219hq35"></script><script src="condition_review_public.js?v=1221post1"></script><script src="review_points_link.js?v=1221review1"></script><script src="ability_preview_data.js?v=1222ref1"></script><script src="ability_preview.js?v=1222ref1"></script><script src="ui.js?v=1223public1"></script>
+<script src="post_results.js?v=1219hq35"></script><script src="post_result_render.js?v=1219hq35"></script><script src="condition_review_public.js?v=1221post1"></script><script src="review_points_link.js?v=1221review1"></script><script src="ability_preview_data.js?v=1222ref1"></script><script src="ability_preview.js?v=1223evidence1"></script><script src="site_evidence.js?v=1223evidence1"></script><script src="ui.js?v=1223evidence1"></script>
 <style>
 #pullRefresh{position:fixed;top:0;left:50%;transform:translate(-50%,-60px);z-index:50;background:var(--nk);color:#fff;font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:0 0 10px 10px;box-shadow:0 2px 8px rgba(15,23,42,.3);transition:transform .15s ease;pointer-events:none}
 #lastUpdated{max-width:890px;margin:auto;padding:6px 16px 0;text-align:right;color:var(--ink2);font-size:12px;font-weight:700}
@@ -600,4 +618,5 @@ dialog{touch-action:pan-y pinch-zoom;overflow-x:hidden}
 })();
 </script>
 </html>
+
 
