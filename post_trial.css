@@ -1,0 +1,20 @@
+/* Post-race trial presentation only. */
+.rank-tone-1{background:transparent!important;color:#a66b00!important}
+.rank-tone-2{background:transparent!important;color:#2563eb!important}
+.rank-tone-3{background:transparent!important;color:#d45b00!important}
+.pt-panel{margin:12px 0;border:1px solid #b6c8dc;border-radius:9px;background:#f7faff;padding:9px;color:#203047;min-width:0}
+.pt-panel summary{cursor:pointer;font-weight:800}
+.pt-panel p,.pt-panel li{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.pt-panel ul{padding-left:18px}
+.pt-warning{background:#fff2d8;color:#704700;padding:6px;border-radius:5px}
+.pt-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:clamp(10px,2.8vw,13px);font-variant-numeric:tabular-nums}
+.pt-table th,.pt-table td{border-bottom:1px solid #cbd5e1;text-align:center;padding:5px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-table th{font-size:clamp(9px,2.5vw,12px);background:#e5edf8}
+.pt-table th:nth-child(1){width:16%}.pt-table th:nth-child(2){width:28%;text-align:left}.pt-table th:nth-child(3){width:14%}.pt-table th:nth-child(4){width:14%}.pt-table th:nth-child(5){width:13%}.pt-table th:nth-child(6){width:15%}
+.pt-table td:nth-child(2){text-align:left}
+.pt-table .pt-up{color:#087443;font-weight:800}.pt-table .pt-down{color:#b42318;font-weight:800}
+.pt-table .pt-held{color:#64748b}
+.pt-table small{display:block;font-size:9px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.pt-table td:nth-child(6){font-weight:900;color:#2155a5}
+.pt-link{color:#2457aa;text-decoration:underline}
+.pt-course-note{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
