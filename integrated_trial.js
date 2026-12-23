@@ -106,7 +106,7 @@ function integratedResults(r){
  const names=new Map(r.horses.map(h=>[Number(h.no),h.name]));
  return '<details class=evidence-summary><summary>確定結果・払戻｜JRA</summary>'+
  '<div style="overflow:auto"><table class=dt-eval><tr><th>着順</th><th>馬番・馬名</th><th>部分参考順</th><th>部分点</th></tr>'+
- q.finish.filter(x=>x[0]<=3).map(([n,no])=>{const h=r.horses.find(t=>Number(t.no)===no),rank=h?itOrder(r).filter(t=>itTotal(r,t)!=null).indexOf(h)+1:0;
+ q.finish.filter(x=>x[0]<=3).map(([n,no])=>{const h=r.horses.find(t=>Number(t.no)===no),rank=h&&!isDebut(r)?itOrder(r).filter(t=>itTotal(r,t)!=null).indexOf(h)+1:0;
  return '<tr><td>'+n+'</td><td>'+no+' '+esc(names.get(no)||'照合待ち')+'</td><td>'+(rank>0?rank:'―')+'</td><td>'+itNum(h?itTotal(r,h):null)+'</td></tr>'}).join('')+'</table></div>'+
  '<p>'+Object.entries(q.payout).map(([k,v])=>esc(k.replace('|',' ')+' '+v+'円')).join(' ／ ')+'</p>'+
  '<p><a href="'+esc(q.source)+'" target="_blank" rel="noopener">JRA確定結果原典</a></p><p class=sub>確定結果は事後表示専用。部分参考順は発走前固定の予測成績ではありません。</p></details>';
@@ -160,3 +160,6 @@ integratedHorseResult=function(r,h){
  sdRow('条件の採用候補',esc(x?.[1]||'―'),x?.[2]||'保留')+
  sdNote('脚質は過去走の通過順欄も参照。血統・枠・騎手の事実表示だけでは加点しません。')+'</details>';
 };
+
+// Refresh the initial listing after the integration functions are available.
+draw();
