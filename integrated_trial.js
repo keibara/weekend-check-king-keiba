@@ -6,6 +6,8 @@ const itHas=r=>!!INTEGRATED_TRIAL[r.id]&&!isDebut(r);
 const itAbility=(r,h)=>ABILITY_PREVIEW_DATA[r.id]?.[h.horseId]?.score;
 const itCondition=(r,h)=>{const x=itData(r,h);return x?.[3]==='実比較あり'&&Number.isFinite(x[0])?x[0]:null};
 const itMarket=(r,h)=>itData(r,h)?.[5]??null;
+const itLegacyReview=(r,h)=>!h.status&&reviewLinkInfo(r,h).eligible.length&&Number.isFinite(h.basic?.reviewUsed)?h.basic.reviewUsed:null;
+const itReviewLabel=(r,h)=>{const v=itLegacyReview(r,h);return v==null?'―':'旧'+itSigned(v)};
 const itTotal=(r,h)=>{const a=itAbility(r,h);return h.status||!Number.isFinite(a)?null:a+(itCondition(r,h)??0)*0.25+(itMarket(r,h)??0)};
 const itValue=(r,h,k)=>[itAbility(r,h),itCondition(r,h),null,itMarket(r,h),itTotal(r,h)][k];
 function itOrder(r,k=4,d=-1){
@@ -29,7 +31,7 @@ function integratedRow(h,action,r){
  '<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+fmtW(h.weight)+'</b></span></strong>'+
  '<em title="確認済み項目の部分参考点">'+itNum(v)+'</em><i class="'+markClass(mark)+'">'+esc(h.status||mark)+'</i>'+
  '<small class=rev title="対象日前の旧回顧記録">'+rv+'走</small><span class=bar>'+join(h.dist||[],(x,j)=>'<span style="width:'+x+'%;background:'+colors[j]+'"></span>')+'</span>'+
- '<span class=ab>'+itNum(a)+'</span><span title="条件実比較の試験原点">'+itSigned(c)+'</span><span class=miss title="新回顧点未確定">―</span>'+signed(m)+'</button>';
+ '<span class=ab>'+itNum(a)+'</span><span title="条件実比較の試験原点">'+itSigned(c)+'</span><span title="旧回顧保存点・総合未加算">'+itReviewLabel(r,h)+'</span>'+signed(m)+'</button>';
 }
 function integratedCourse(r){
  const m=String(r.track||'').match(/(芝|ダート)\s*(\d+)\s*m/);
@@ -52,14 +54,14 @@ function integratedSummary(r){
  if(!itHas(r))return '';
  const hs=r.horses.filter(h=>!h.status),counts=hs.map(h=>itData(r,h));
  const n=fn=>counts.filter(x=>x&&fn(x)).length;
- return '<p class=sub>12/19・20 統合参考表示。総合欄は能力＋条件試験換算＋取得済み市場の部分点です。新回顧点は未確定です。</p>'+
+ return '<p class=sub>12/19・20 統合参考表示。総合欄は能力＋条件試験換算＋確認済み市場の部分点です。回顧の「旧」は保存済み参考点で、総合には未加算です。新回顧点は未確定です。</p>'+
  '<p class=sub>条件実比較 '+n(x=>x[3]==='実比較あり')+'頭／代替候補 '+n(x=>x[3]==='21%代替使用')+'頭。代替・競合・減点候補は加算保留。</p>'+
  integratedCourse(r)+integratedResults(r);
 }
 const itPriorTable=scoreDetailTable;
 scoreDetailTable=function(r,h){
  if(!itHas(r))return itPriorTable(r,h);
- const vals=[itNum(itAbility(r,h)),itSigned(itCondition(r,h)), '―',itSigned(itMarket(r,h)),itNum(itTotal(r,h)),itMark(r,h)];
+ const vals=[itNum(itAbility(r,h)),itSigned(itCondition(r,h)),itReviewLabel(r,h),itSigned(itMarket(r,h)),itNum(itTotal(r,h)),itMark(r,h)];
  const keys=['ability','condition','review','market','total','mark'],labels=['能力','条件','回顧','市場','総合（部分）','印'];
  return '<table class="dt-eval sd-table"><tr>'+labels.map((l,i)=>'<th>'+sdButton(keys[i],esc(l),l)+'</th>').join('')+'</tr><tr>'+
  vals.map((v,i)=>'<td>'+sdButton(keys[i],esc(v),labels[i])+'</td>').join('')+'</tr></table>'+sdOddsStrip(r,h)+'<div class=sd-panel id=score-detail-panel hidden></div>';
@@ -77,7 +79,8 @@ sdCondition=function(r,h){
 sdReview=function(h){
  const r=pre.find(x=>x.horses.includes(h));if(!r||!itHas(r))return itPriorReview(h);
  const v=reviewLinkInfo(r,h);
- return sdRow('接続済み旧回顧',esc(v.eligible.length+'走'),'馬ID・過去レースID・実走順・作成日を照合')+
+ return sdRow('旧回顧保存点',esc(itSigned(itLegacyReview(r,h))),'旧方式の参考値・総合未加算')+
+ sdRow('接続済み旧回顧',esc(v.eligible.length+'走'),'馬ID・過去レースID・実走順・作成日を照合')+
  v.eligible.map(({t,v})=>sdRow(t.actualOrder+'走前 '+String(t.date).slice(0,10),esc(v.grade||'―'),'旧等級')).join('')+
  sdNote('新回顧点は未確定。旧等級を新方式へ機械換算していません。'+(v.outside.length?' 時点等の確認待ち '+v.outside.length+'走。':''));
 };
@@ -85,7 +88,7 @@ sdTotal=function(r,h){
  if(!itHas(r))return itPriorTotal(r,h);
  const a=itAbility(r,h),c=itCondition(r,h),m=itMarket(r,h),t=itTotal(r,h);
  return sdRow('能力参考',esc(itNum(a)),'I1a仮計算')+sdRow('条件試験',esc(itSigned(c)),'実比較の候補原点。総合への試験換算は×0.25')+
- sdRow('回顧', '―','新方式未確定')+sdRow('市場参考',esc(itSigned(m)),'取得時点確認済み分のみ')+
+ sdRow('回顧',esc(itReviewLabel(r,h)),'旧保存点は総合未加算。新方式未確定')+sdRow('市場参考',esc(itSigned(m)),'取得時点確認済み分のみ')+
  sdFormula('部分参考 '+itNum(t))+sdNote('保留項目は合算対象外。正式総合力・予測精度は未確定です。');
 };
 sdMark=function(r,h){return itHas(r)?sdRow('部分参考印',esc(itMark(r,h)),'部分参考点による表示。正式印ではありません。'):itPriorMark(r,h)};
@@ -103,13 +106,18 @@ function itFinish(r,h){return itResult(r)?.finish.find(x=>x[1]===Number(h.no))?.
 function integratedResults(r){
  const q=itResult(r);
  if(!q)return '<details class=evidence-summary><summary>確定結果・払戻</summary><p>原票未接続</p></details>';
- const names=new Map(r.horses.map(h=>[Number(h.no),h.name]));
+ const debut=isDebut(r);
  return '<details class=evidence-summary><summary>確定結果・払戻｜JRA</summary>'+
- '<div style="overflow:auto"><table class=dt-eval><tr><th>着順</th><th>馬番・馬名</th><th>部分参考順</th><th>部分点</th></tr>'+
- q.finish.filter(x=>x[0]<=3).map(([n,no])=>{const h=r.horses.find(t=>Number(t.no)===no),rank=h&&!isDebut(r)?itOrder(r).filter(t=>itTotal(r,t)!=null).indexOf(h)+1:0;
- return '<tr><td>'+n+'</td><td>'+no+' '+esc(names.get(no)||'照合待ち')+'</td><td>'+(rank>0?rank:'―')+'</td><td>'+itNum(h?itTotal(r,h):null)+'</td></tr>'}).join('')+'</table></div>'+
- '<p>'+Object.entries(q.payout).map(([k,v])=>esc(k.replace('|',' ')+' '+v+'円')).join(' ／ ')+'</p>'+
- '<p><a href="'+esc(q.source)+'" target="_blank" rel="noopener">JRA確定結果原典</a></p><p class=sub>確定結果は事後表示専用。部分参考順は発走前固定の予測成績ではありません。</p></details>';
+ '<div style="overflow:auto"><table class="dt-eval result-score-table"><thead><tr><th>着順</th><th>馬番</th><th>馬名</th><th>総合力</th><th>印</th></tr></thead><tbody>'+
+ [...q.finish].sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(([n,no])=>{
+  const h=r.horses.find(t=>Number(t.no)===no);
+  const v=h?(debut?debutView(r,h).total:itTotal(r,h)):null;
+  const mark=h?(debut?displayMark(r,h):itMark(r,h)):'―';
+  return '<tr><td>'+esc(n)+'</td><td>'+esc(no)+'</td><td style="text-align:left">'+esc(h?.name||'照合待ち')+'</td><td>'+itNum(v)+'</td><td>'+esc(mark)+'</td></tr>';
+ }).join('')+'</tbody></table></div>'+
+ '<p>'+Object.entries(q.payout||{}).map(([k,v])=>esc(k.replace('|',' ')+' '+v+'円')).join(' ／ ')+'</p>'+
+ '<p><a href="'+esc(q.source)+'" target="_blank" rel="noopener">JRA確定結果原典</a></p>'+
+ '<p class=sub>着順は確定結果。総合力・印は'+(debut?'新馬参考':'能力・条件試験換算・確認済み市場による部分参考')+'。発走前固定の予測成績ではありません。</p></details>';
 }
 sdCondition=function(r,h){
  if(!itHas(r))return itPriorCond(r,h);
@@ -125,7 +133,8 @@ sdCondition=function(r,h){
 sdReview=function(h){
  const r=pre.find(x=>x.horses.includes(h));if(!r||!itHas(r))return itPriorReview(h);
  const v=reviewLinkInfo(r,h);
- return sdRow('接続済み旧回顧',esc(v.eligible.length+'走'),'馬ID・過去レースID・実走順・作成日を照合')+
+ return sdRow('旧回顧保存点',esc(itSigned(itLegacyReview(r,h))),'旧方式の参考値・総合未加算')+
+ sdRow('接続済み旧回顧',esc(v.eligible.length+'走'),'馬ID・過去レースID・実走順・作成日を照合')+
  v.eligible.map(({t,v})=>sdRow(t.actualOrder+'走前 '+String(t.date).slice(0,10),esc(v.grade||'―'),'旧等級')+(v.note?sdNote(v.note):'')).join('')+
  sdNote('新回顧点は未確定。旧等級を新方式へ機械換算していません。'+(v.outside.length?' 時点・隔離等の確認待ち '+v.outside.length+'走。':''));
 };
