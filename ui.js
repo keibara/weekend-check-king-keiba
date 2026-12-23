@@ -527,7 +527,7 @@ function draw(){
 const m=meetings.find(x=>x.date===days[day]&&x.venue===venues[v])
 races=pre.filter(r=>r.date===days[day]&&r.venue===venues[v])
 if(race>=races.length)race=0
-$('#mode').textContent='試験公開 / 実出走情報'
+$('#mode').textContent='公開確認版 / 12月19・20日'
 $('nav').innerHTML=buttons(tabs,page,'tabTo')
 const banner='<details class=entry-notice><summary>表示について（タップで開く）</summary><p>'+(races.every(r=>r.entryConfirmed)?'12/18 金曜確定版（14:11〜14:16取得）｜枠順・馬番確定、取消・騎手変更は金曜取得時点の情報（当日取消は各出馬表に反映）':races.some(r=>r.entryConfirmed)?'朝日杯FSのみ金曜確定。その他は木曜取得・枠順未発表、取消・変更未確認':'12/17 木曜取得版｜枠順・馬番未発表、取消・騎手変更未確認')+'。基本情報（能力指数・条件部分点・回顧点・クラス基準・市場前総合）は部分値表示。正式レースレベルは未確認のためクラス基準を表示。回顧列は総合に投入した回顧点のみ（未投入は0・加算なし）で、旧等級由来の参考回顧点は馬詳細に分離表示（総合未加算）。市場評価HOLDでは市場前固定総合・参考印のみを表示し、信頼度・波乱度・買い目は保留。総合力列は市場前総合（部分）に市場点（L方式×0.5・最大+1、各レースの保存済みオッズ同時点）を加えた参考総合、印はその順位（◎1位・○2位・▲3位・△4〜6位）による暫定印で正式印ではない。正式評価は保留。信頼度・波乱度・買い目は別の参考試算（勝率や回収率ではない）。波乱度は点差に基づく参考指数の固定5段階（55・65・75・85を境界に区分）。通常戦・新馬戦とも同じ暫定境界。相対順位ではない。結果による判定精度は未検証。近走の指数・クラス基準は部分値（正式レースレベル未確認）。</p></details>'
 $('main').innerHTML=((page<=3)?'<div class=date-select>'+pick(['12/19 土','12/20 日'],day,'setDay')+'</div>'+(page===2?'<h2>WIN5</h2>':'<div class=flex><h2>'+esc(venues[v])+'</h2>'+pick(venues,v,'venue')+'</div>'+banner):'<h2>'+tabs[page]+'</h2>')+[
