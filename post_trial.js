@@ -70,6 +70,7 @@
  const oldSort=sortRows;
  sortRows=function(i,k,d){
   oldSort(i,k,d);
+  if(typeof kfTotal==='function')return;
   const r=races[i],list=document.getElementById('list'+i);if(!r||!list||!/^2026-12-(19|20)$/.test(r.date))return;
   document.getElementById('post-trial-'+i)?.remove();list.insertAdjacentHTML('afterend',panel(r,i));
  };
