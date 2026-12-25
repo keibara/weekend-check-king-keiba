@@ -31,8 +31,7 @@ reviewLinkInfo=function(r,h){
  const t=h.runs.find(x=>x.runId===h.op.reviewRun);
  return {eligible:Number.isFinite(h.op.previousReview)&&t?[{t,v:{created:null,grade:null}}]:[],outside:[],wrong:[]};
 };
-const cwPace=paceFor;
-paceFor=function(r){return r.currentWeek?r.paceData:cwPace(r)};
+// paceFor は pace_render.js が r.paceData を正として参照する（欠測時HOLD・旧計算へ戻さない）
 const cwCourse=paceCourse;
 paceCourse=function(r){
  if(!r.currentWeek)return cwCourse(r);

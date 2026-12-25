@@ -27,3 +27,11 @@ build_stats.json。旧データは作業dirにバックアップ。配点は条�
 - 総合再生成は tools/regenerate_total.py（出走集合・開催日・版をCURRENTデータから動的導出、頭数ハードコードなし）。
 - 当日: applyTrackUpdate（馬場適性点反映）/applyMarketUpdate（時刻・集合・取消・出典ゲート）/applyFrameUpdate/applyNewcomerUpdate/applyResultUpdate。
 - 発走前固定は tools/freeze_prestart.py でレース別JSON＋SHAを共通Driveへ保存。
+
+## 展開予測 paceData（2026-12-26接続漏れ修正）
+- 生成: tools/regenerate_pace.py --repo <repo> --history <TARGET平地原票v2.csv>
+  通常戦のみ再生成（新馬・障害HOLD維持）。--checkで現行paceDataとの一致検証。
+- 表示: pace_render.js paceFor(r) が r.paceData を正として参照。欠測時は明示HOLD、
+  旧計算（PACE_TRIAL.analyze）へ戻さない。無配点・参考表示のみ。
+- 検証基準（12/26・27）: 参考ペース31R（S12 SM8 M7 MH3 H1）・HOLD7R、
+  序盤/3角/4角位置511頭、直線伸び矢印325頭。
