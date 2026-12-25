@@ -36,10 +36,11 @@ function pacePanel(r,i){
   return '<button type=button class="pace-unit'+(dir==='左'?' pace-unit-left':'')+'" style="left:'+x+'%;top:'+(5+row*48)+'px" onclick="horse('+i+','+h.slot+')" aria-label="'+esc(h.name)+' 詳細"><span class=pace-token>'+paceHorseSvg(dir)+arrows+'<span class=pace-number style="'+frameStyle(h)+'">'+esc(h.no??'―')+'</span></span><span class=pace-hname>'+esc(h.name.slice(0,4))+'</span></button>'};
  const unknownTile=q=>{const h=by.get(q.id);return '<button type=button class="pace-unit pace-unit-static'+(dir==='左'?' pace-unit-left':'')+'" onclick="horse('+i+','+h.slot+')"><span class=pace-token>'+paceHorseSvg(dir)+'<span class=pace-number style="'+frameStyle(h)+'">'+esc(h.no??'―')+'</span></span><span class=pace-hname>'+esc(h.name.slice(0,4))+'</span></button>'};
  const hypothesis={H:'差し・追込に展開が向く可能性。逃げ・先行は消耗に注意。',MH:'中団・差しに展開が向く可能性。前方は競り合いに注意。',M:'脚質による一律の有利不利は設定しない。',SM:'逃げ・先行に展開が向く可能性。後方は届かないリスク。',S:'逃げ・先行に展開が向く可能性。差し・追込は届かないリスク。',HOLD:'展開有利・不利は保留。'};
+ const prov=a.code==='HOLD'&&a.k>0&&a.provisional?a.provisional:null;
  const paceLabel=a.code==='HOLD'?'保留':(PACE_TRIAL.labels[a.code]||'保留');
- return '<div class=pace-panel><div class=pace-header><b>展開予想</b><span class="pace-badge pace-'+a.code+'">参考ペース '+esc(paceLabel)+'</span></div>'+
+ return '<div class=pace-panel><div class=pace-header><b>展開予想</b><span class="pace-badge pace-'+a.code+(prov?' pace-provisional':'')+'">参考ペース '+esc(paceLabel)+(prov?' <small>暫定 '+esc(PACE_TRIAL.labels[prov])+'</small>':'')+'</span></div>'+
  '<div class=pace-metrics><span>逃げ換算 <b>'+paceRange(a.e,1,'頭')+'</b></span><span>先行割合 <b>'+paceRange(a.f,100,'%')+'</b></span>'+(a.k!=null?'<span>観測 <b>'+a.k+'/'+a.n+'頭</b></span>':'')+'</div>'+
- (a.reason?'<p class=pace-note>'+esc(a.reason)+(a.possible&&a.possible.length?'（可能範囲 '+a.possible.map(k=>PACE_TRIAL.labels[k]).join('／')+'）':'')+'</p>':'')+
+ (a.reason?'<p class="pace-note'+(prov?' pace-provisional-note':'')+'">'+esc(a.reason)+(prov?'。暫定ペース '+esc(PACE_TRIAL.labels[prov])+'・観測率 '+Math.round(a.coverage*100)+'%':'')+(a.possible&&a.possible.length?'（可能範囲 '+a.possible.map(k=>PACE_TRIAL.labels[k]).join('／')+'）':'')+'</p>':'')+
  '<div class=pace-tabs role=group aria-label="通過区間">'+join(['序盤','3コーナー','4コーナー'],(n,j)=>'<button type=button aria-pressed="'+(stage===j)+'" onclick="setPaceStage('+i+','+j+')">'+n+'</button>')+'</div>'+
  '<div class="pace-track '+(String(r.track).startsWith('芝')?'pace-turf':'pace-dirt')+'"><div class=pace-direction>'+(dir==='右'?'← 進行方向・先頭（右回り）<span style="float:right">後方</span>':'<span style="float:left">後方</span>進行方向・先頭（左回り） →')+'</div><div class=pace-field style="height:'+height+'px">'+placed.map(tile).join('')+'</div></div>'+
  '<div class=pace-caption>位置根拠 '+known.length+'/'+N+'頭 ・ '+(stage===0?'序盤は最初の観測地点の参考値（スタート直後ではない）':'通過順位の正規化平均')+'。横＝推定順、上下は重なり回避のみで内外・馬間距離を示しません。</div>'+
@@ -49,5 +50,5 @@ function pacePanel(r,i){
  '<p class=pace-note>直近3実走の同芝ダ通過順位を頭数で正規化し3:2:1で合成。参考表示のみで総合力・印・買い目には加減点しません。</p></div>';
 }
 function setPaceStage(i,j){const r=races[i],el=document.getElementById('pace'+i);if(!r||!el||j<0||j>2)return;paceStage.set(r.id,j);el.innerHTML=pacePanel(r,i);el.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})}
-function paceBlock(r,i){return '<details class=pace-fold><summary>展開予想・隊列図 <span class=pace-summary>'+(paceFor(r).code==='HOLD'?'保留':PACE_TRIAL.labels[paceFor(r).code])+'（参考）</span></summary><div id="pace'+i+'">'+pacePanel(r,i)+'</div></details>'}
+function paceBlock(r,i){const a=paceFor(r);const lbl=a.code==='HOLD'?('保留'+(a.k>0&&a.provisional?'・暫定'+PACE_TRIAL.labels[a.provisional]:'')):PACE_TRIAL.labels[a.code];return '<details class=pace-fold><summary>展開予想・隊列図 <span class=pace-summary'+(a.code==='HOLD'&&a.k>0&&a.provisional?' pace-provisional-note':'')+'>'+lbl+'（参考）</span></summary><div id="pace'+i+'">'+pacePanel(r,i)+'</div></details>'}
 function betFold(x){return '<details class=pace-fold><summary>買い目候補（参考）</summary><div class=pace-panel>'+x+'</div></details>'}

@@ -4,7 +4,7 @@
 通常戦のみ。直近3実走（h.runs、actualOrder 1..3）を TARGET平地原票と
 馬ID×過去走RXで接続し、同芝ダ・異常コード0/7 の通過順1..4 から
 序盤参考/3角/4角位置（(順位-1)/(頭数-1)、3:2:1有効重み平均）を算出。
-逃げ/先行頻度から E/F、観測率80%以上で参考ペース、未満はHOLD。
+逃げ/先行頻度から E/F、観測率70%以上で参考ペース、未満はHOLD（観測ありは薄色暫定ペース併記、観測ゼロは推定しない）。
 直線伸び＝上がり順位百分位70%＋今回I1a相対順位30%（80/65/50→矢印3/2/1）。
 新馬・障害はHOLD（対象外）。欠測を旧計算で補完しない。
 
@@ -91,17 +91,19 @@ def main():
         est_e = lo_e*n/k if k else None
         est_f = sum(f for e, f in style_all if f is not None)/k if k else None
         cov = k/n if n else 0
-        if k and cov >= .8:
-            code = pace_code(est_e, est_f); reason = ''
+        provisional = pace_code(est_e, est_f) if k else None
+        if k and cov >= .7:
+            code = provisional; reason = ''
         else:
-            code = 'HOLD'; reason = '観測率80%未満のため参考ペース保留'
+            code = 'HOLD'; reason = '観測率70%未満のため参考ペース保留' if k else '観測データなしのため参考ペース保留'
         possible = list(dict.fromkeys([pace_code(lo_e, lo_f), pace_code(hi_e, hi_f)]))
         stats[code] += 1
         r['paceData'] = {'code': code, 'reason': reason,
                          'e': [est_e] if est_e is not None else None,
                          'f': [est_f] if est_f is not None else None,
                          'possible': possible, 'coverage': cov, 'k': k, 'n': n,
-                         'horses': horses, 'version': '展開予測v2 2026-12-26'}
+                         'provisional': provisional if code == 'HOLD' else None,
+                         'horses': horses, 'version': '展開予測v3 2026-12-26 観測率70%'}
     print(json.dumps({'codes': dict(stats), 'known': known, 'arrows': arrows},
                      ensure_ascii=False))
     if a.check:
