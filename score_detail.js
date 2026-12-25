@@ -1,6 +1,6 @@
 // HQ30: display-only calculation explanation; no score or roster mutation.
 let scoreDetailCurrent=null;
-const sdRaw=(x)=>Number.isFinite(x)?String(Number(x.toFixed(6))):'―';
+const sdRaw=(x)=>Number.isFinite(x)?String(Number(x.toFixed(2))):'―';
 const sdSigned=x=>Number.isFinite(x)?(x>0?'+':'')+sdRaw(x):'―';
 const sdNum=x=>'<b class="'+(x==null?'miss':x>0?'pos':x<0?'neg':'zero')+'">'+sdSigned(x)+'</b>';
 const sdRow=(label,value,note='')=>'<div class=sd-row><div><b>'+esc(label)+'</b>'+(note?'<p>'+esc(note)+'</p>':'')+'</div><span>'+value+'</span></div>';
