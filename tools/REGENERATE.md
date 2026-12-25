@@ -18,6 +18,12 @@ python3 tools/regenerate_condition.py \
 
 出力: current_week_data.js 更新、condition_571x12.csv（571頭×12項目の状態・原点・根拠）、
 build_stats.json。旧データは作業dirにバックアップ。配点は条件仕様v1.1（C1上限+5/下限-3、
-運用換算×0.25、調教参考点は条件内に一度だけ）。HOLDは保（0）表示・計算0、
+運用換算×0.75（2026-12-26/27限り、旧×0.25撤廃）、調教参考点は条件内に一度だけ）。HOLDは保（0）表示・計算0、
 確認済み中立0と区別。枠順等の更新時は依存評価を再計算し旧HOLD理由を持ち越さない。
 当日は馬場・市場のみ登録して再計算・発走前固定する。
+
+## 最終統合v3（2026-12-25 23:41責任者決定）
+- 運用総合=能力I1a＋条件C1原点×0.75（当該週限り）＋回顧（前走のみ100%/2走66.67:33.33/3走60:30:10、追加倍率なし）＋市場（最大+1）。
+- 総合再生成は tools/regenerate_total.py（出走集合・開催日・版をCURRENTデータから動的導出、頭数ハードコードなし）。
+- 当日: applyTrackUpdate（馬場適性点反映）/applyMarketUpdate（時刻・集合・取消・出典ゲート）/applyFrameUpdate/applyNewcomerUpdate/applyResultUpdate。
+- 発走前固定は tools/freeze_prestart.py でレース別JSON＋SHAを共通Driveへ保存。

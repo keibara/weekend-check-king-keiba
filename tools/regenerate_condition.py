@@ -187,7 +187,7 @@ def judge_q10(e, h, horse, existing):
             f"本人同コース同枠{t}/{n}複勝・他枠{ot}/{on}複勝（過去枠は頭数・馬番から再構成、取消ずれ未確認）")
     return None, 'HOLD_個馬枠恩恵の独立根拠未認定', fact + '。枠・参考統計・再構成実績は接続。初角距離、位置取り/揉まれ対応等の具体的根拠、他軸との非重複を未認定。枠のみ自動採点しない。'
 
-marks = ['◎', '○', '▲', '△', '△', '△']
+marks = ['◎', '○', '▲', '△', '△']  # 印上限5
 for race in data['races']:
     if race['raceType'] != 'regular':
         continue
@@ -205,12 +205,12 @@ for race in data['races']:
         for item, (raw, state, evidence) in judged.items():
             items[item]['raw'] = raw; items[item]['state'] = state; items[item]['evidence'] = evidence
             stats_cnt[f'{item}|{state}|{raw}'] += 1
-        # 条件再計算: 内訳raw合計→C1 clamp→運用換算×0.25。調教参考点は項目内に一度だけ。
+        # 条件再計算: 内訳raw合計→C1 clamp→運用換算×0.75（2026-12-26/27限り、旧×0.25撤廃）。調教参考点は項目内に一度だけ。
         raws = [float(x['raw']) for x in op['conditionItems'] if x['raw'] is not None]
         judged_any = any(x['raw'] is not None for x in op['conditionItems'])
         if judged_any:
             op['conditionRaw'] = round(max(-3.0, min(5.0, sum(raws))), 4)
-            horse['scores'][1] = round(op['conditionRaw'] * 0.25, 4)
+            horse['scores'][1] = round(op['conditionRaw'] * 0.75, 4)
             op['conditionHoldZero'] = False
         else:
             op['conditionRaw'] = None; horse['scores'][1] = 0; op['conditionHoldZero'] = True
@@ -261,9 +261,8 @@ for race in data['races']:
         'basis': '市場前運用総合（能力＋条件＋回顧、保留は保（0）で0計算、条件12項目個別判定・血統コース補助・枠配点反映）による運用順位。市場保留。正式認定値ではない'}
 
 reg = [(r, h) for r in data['races'] if r['raceType'] == 'regular' for h in r['horses']]
-assert len(reg) == 571 and len(rows_out) == 571 * 12
-sat = [(r, h) for r, h in reg if r['date'] == '2026-12-26']
-assert len(sat) == 295
+assert len(rows_out) == len(reg) * 12  # 頭数はCURRENT出走集合から動的導出
+sat = [(r, h) for r, h in reg if r['date'] == min(x['date'] for x in data['races'])]
 sat_stale = sum(1 for r, h in sat for x in h['op']['conditionItems'] if '枠未発表' in (x['evidence'] or ''))
 assert sat_stale == 0, sat_stale
 # 算術一致・調教一度だけ・バッジ・血統補助
@@ -272,7 +271,7 @@ for r, h in reg:
     raws = [float(x['raw']) for x in op['conditionItems'] if x['raw'] is not None]
     if raws:
         assert abs(op['conditionRaw'] - max(-3.0, min(5.0, sum(raws)))) < 1e-4
-        assert abs(h['scores'][1] - op['conditionRaw'] * 0.25) < 1e-4
+        assert abs(h['scores'][1] - op['conditionRaw'] * 0.75) < 1e-4
     train = [x for x in op['conditionItems'] if x['item'] == '調教']
     assert len(train) == 1
     if op.get('training') is not None:
