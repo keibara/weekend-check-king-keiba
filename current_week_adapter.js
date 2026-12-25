@@ -45,13 +45,13 @@ sdReview=function(h){if(!h.op)return cwR(h);const hz=h.op.reviewHoldZero,un=h.sc
 sdMarket=function(r,h){return r.currentWeek?sdRow('市場',esc(sdSigned(h.scores[3])),h.op.marketEvidence?'原票取得 '+h.op.marketEvidence.observedAt:'発走前市場登録待ち'):cwM(r,h)};
 sdTotal=function(r,h){return r.currentWeek?sdRow('運用総合（市場前）',esc(sdRaw(h.scores[4])),'能力I1a＋条件C1原点×0.75（今週限り）＋回顧（前走のみ100%）＋市場（最大+1）の単純加算')+sdNote('正式総合・順位・印未認定。保（0）は確認済み0と表示区別し、保留理由は内訳に明記。未回顧・市場は点なし。'):cwT(r,h)};
 sdMark=function(r,h){return r.currentWeek?sdNote(r.approvedOutput?'運用印 '+h.mark+'（正式認定とは別）':'正式な順位・印の接続待ち。'):cwMark(r,h)};
-sdNewGroup=function(r,h,j){return r.currentWeek?(h.op.newcomer?sdRow(debutHeads[j],esc(sdRaw(h.op.newcomer.parts[j])),'承認済み専用評価'):sdNote(h.op.newcomerState||'新馬専用評価の登録待ち。通常戦の点数を使用しません。')):cwN(r,h,j)};
+sdNewGroup=function(r,h,j){if(!r.currentWeek)return cwN(r,h,j);const nc=h.op.newcomer;if(!nc)return sdNote(h.op.newcomerState||'新馬専用評価の登録待ち。通常戦の点数を使用しません。');const axes=[['調教','時計・ラップ','動き・反応','中間調教・負荷・本数','併せ馬・相手関係'],['血統','父産駒の芝ダ','父産駒の距離','父産駒の新馬','母・兄姉','母父条件'],['厩舎','新馬','今回条件','初戦調整方針'],['騎手','新馬','今回条件','厩舎コンビ']][j];return sdRow(debutHeads[j],esc(sdRaw(nc.parts[j])),'新馬専用評価v1.1（試験境界）')+axes.slice(1).map(name=>{const it=nc.items?nc.items[axes[0]+'_'+name]:null;return it?sdRow(name,esc(it[0]==='保留'?'保留':it[0]+' '+sdRaw(it[1])),it[2]):''}).join('')+(j===0?sdNote('総合はQ13補正P（情報充足率'+Math.round((nc.coverage||0)*100)+'%）。動き・併せ・初戦調整方針は根拠不足で保留、確認済D=0とは区別。市場補正は未評価。正式認定値ではない。'):'')};
 const cwHorseResult=integratedHorseResult;
 integratedHorseResult=function(r,h){if(!r.currentWeek)return cwHorseResult(r,h);const prov=h.provisionalBadges||[];const provText=prov.map(b=>b.label+'（暫定・薄色）支持'+b.hit_count+'/'+b.sample_count+'走｜過去走 '+(b.source_past_rx||[]).join('・')+'｜'+b.rule).join('／');return '<details class=evidence-summary><summary>特徴バッジ・血統</summary>'+sdRow('特徴バッジ',esc(h.op.badges.join('／')||'なし'),'既存候補・無配点・方向未認定')+sdRow('暫定バッジ（薄色）',esc(prov.map(b=>b.badge).join('／')||((h.op.badgeState==='未確認')?'未確認（特徴なしではない）':'なし')),provText||'少数サンプルの事実に基づく暫定候補・無配点・方向未確認。候補なしは未確認で、特徴なしとはしない。')+sdRow('父',esc(h.basic.sire||'―'))+sdRow('母父',esc(h.basic.damsire||'―'))+sdRow('馬ID',esc(h.horseId||'未確認'),h.op.identity+'｜JRA馬ID '+esc(h.jraHorseId||'未確認'))+'</details>'};
 const cwSort=sortRows;
 sortRows=function(i,k,d){cwSort(i,k,d);const r=races[i],root=document.getElementById('list'+i);if(!r?.currentWeek||!root)return;
  root.querySelectorAll('.sort > span:last-child,.debut-sort > span:last-child').forEach(x=>x.textContent='印');
- if(isDebut(r)){const p=root.querySelector('p.sub');if(p)p.textContent='新馬専用評価登録待ち';}
+ if(isDebut(r)){const p=root.querySelector('p.sub');if(p)p.textContent='新馬専用評価v1.1（調教45・血統30・厩舎15・騎手10、Q13補正P）';}
  else if(r.raceType==='obstacle'){const p=root.querySelector('p.sub');if(p)p.textContent='障害：評価対象外';}
  // Render candidate badges on the existing name cell without changing the horse grid.
  
@@ -60,7 +60,7 @@ const cwResearch=research;
 research=function(){return postSummary('2026-12-19')+postSummary('2026-12-20')+card('分析','<p class=entry-notice>前週までの分析を維持。今週の結果取り込み後に累積します。正式採点・独立検証は別管理。</p>')};
 const cwDraw=draw;
 draw=function(){cwDraw();const m=document.getElementById('mode');if(m)m.textContent=days.map(x=>x.slice(5).replace('-','/')).join('・')+' '+CW.version;
- document.querySelectorAll('details.entry-notice').forEach(e=>{const s=e.querySelector('summary'),p=e.querySelector('p');if(s)s.textContent='今週の運用評価';if(p)p.textContent='能力・条件・回顧・バッジは運用データ。調教だけ参考点を条件内に含みます。回顧は監査済み119頭（前走のみ100%）＋保留185頭は保（0）表示・計算0、条件は12項目個別判定・C1原点×0.75（今週限り、条件保（0）133頭）、血統コース補助69頭・枠4頭を条件に反映、未回顧267頭は区別して点なし。暫定バッジは薄色表示・無配点。新馬専用評価は理由付き保留、市場・馬場は当日登録で更新。正式認定値は変更しません。';});
+ document.querySelectorAll('details.entry-notice').forEach(e=>{const s=e.querySelector('summary'),p=e.querySelector('p');if(s)s.textContent='今週の運用評価';if(p)p.textContent='能力・条件・回顧・バッジは運用データ。調教だけ参考点を条件内に含みます。回顧は監査済み119頭（前走のみ100%）＋保留185頭は保（0）表示・計算0、条件は12項目個別判定・C1原点×0.75（今週限り、条件保（0）133頭）、血統コース補助69頭・枠4頭を条件に反映、未回顧267頭は区別して点なし。暫定バッジは薄色表示・無配点。新馬117頭は専用評価v1.1接続済（動き・併せ・初戦調整方針は保留）、市場・馬場は当日登録で更新。正式認定値は変更しません。';});
  if(typeof query!=='undefined'&&query){document.querySelectorAll('details.racefold').forEach((el,i)=>{const r=races[i];if(!r)return;const hit=r.horses.filter(h=>h.name.includes(query));if(hit.length){const sm=el.querySelector('summary');if(sm&&!sm.querySelector('.cw-search-hit')){const d=document.createElement('div');d.className='cw-search-hit';d.style.cssText='font-size:12px;color:#52637a;padding:2px 8px';d.textContent='該当馬：'+hit.map(h=>(h.no??'―')+' '+h.name+' '+h.mark).join('／');sm.append(d);}}});}
 };
 // 当日更新: 馬場・市場登録後の再計算と発走前固定（承認済み方式のみ）
@@ -150,7 +150,7 @@ window.applyFrameUpdate=function(updates,observedAt){ // [{entryKey,frame,no,sta
  draw();return {ok:true,updated:n,observedAt};};
 window.applyNewcomerUpdate=function(updates,observedAt){ // [{entryKey,parts,total,mark,source}]
  let n=0;for(const u of updates||[]){for(const r of pre){const h=r.horses.find(x=>x.entryKey===u.entryKey);
-  if(h&&u.parts){h.op.newcomer={parts:u.parts,total:u.total,mark:u.mark,source:u.source,observedAt};
+  if(h&&u.parts){h.op.newcomer=Object.assign({},h.op.newcomer,{parts:u.parts,total:u.total,mark:u.mark,source:u.source,observedAt});
    h.op.newcomerState='新馬専用評価v1.1接続済（'+observedAt+'）';n++;}}}
  draw();return {ok:true,updated:n,observedAt};};
 window.applyResultUpdate=function(raceRx,results,observedAt){ // 結果は発走前評価へ逆流させない
