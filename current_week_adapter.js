@@ -2,6 +2,8 @@
 const historicalPre=pre;
 const CW=CURRENT_WEEK;window.kingCurrentWeekActive=true;
 const cwSigned=x=>Number.isFinite(x)?'<span class='+ (x>0?'pos':x<0?'neg':'zero')+'>'+(x>0?'+':'')+Number(x.toFixed(2))+'</span>':'<span class=miss>―</span>';
+const cwHold0='<span class="zero hold0" title="保留のため保（0）表示・計算は0（確認済み0と区別、理由は内訳）">保（0）</span>';
+const cwScoreCell=(h,i)=>h.op&&((i===1&&h.op.conditionHoldZero)||(i===2&&h.op.reviewHoldZero))?cwHold0:cwSigned(h.scores[i]);
 pre=CW.races;
 days.splice(0,days.length,...CW.days);venues.splice(0,venues.length,...CW.venues);
 meetings.splice(0,meetings.length,...days.flatMap(date=>venues.map(venue=>({date,venue,天候:null,芝:null,ダート:null,クッション値:null,芝含水率:null,ダート含水率:null,時計傾向:null,脚質傾向:null,内外の有利不利:null,出走取消:'取得時点変更なし（以後未確認）',騎手変更:'取得時点変更なし（以後未確認）',更新時刻:CW.version}))));
@@ -26,25 +28,26 @@ paceCourse=function(r){
 const cwPaceBlock=paceBlock;
 paceBlock=function(r,i){return r.currentWeek&&r.raceType==='obstacle'?'<p class=sub>障害：展開評価対象外</p>':cwPaceBlock(r,i)};
 const cwEvidence=evidenceSummary;
-evidenceSummary=function(r){if(!r.currentWeek)return cwEvidence(r);return '<p class=sub>'+(r.approvedOutput?'承認済み運用評価。正式認定値とは別。':'運用点は取得済み項目の部分合計。回顧は監査済み部分点のみ反映、市場は保留（順位・印は市場前運用総合）。')+' 特徴バッジは無配点・方向未認定。調教のみ参考点を条件内に含みます。</p>'};
+evidenceSummary=function(r){if(!r.currentWeek)return cwEvidence(r);return '<p class=sub>'+(r.approvedOutput?'承認済み運用評価。正式認定値とは別。':'運用点は取得済み項目の部分合計。回顧は監査済み部分点＋保留は保（0）で0計算、条件保留も保（0）、市場は保留（順位・印は市場前運用総合）。')+' 特徴バッジは無配点・方向未認定。調教のみ参考点を条件内に含みます。</p>'};
 const cwSDTable=scoreDetailTable;
 scoreDetailTable=function(r,h){
  if(!r.currentWeek)return cwSDTable(r,h);
  const debut=isDebut(r),keys=debut?['d0','d1','d2','d3','total','mark']:['ability','condition','review','market','total','mark'];
  const labels=debut?[...debutHeads,'総合力','印']:[...heads,'印'];
  const d=debutView(r,h);const vals=debut?[...d.parts,d.total,d.mark]:[...h.scores,h.mark];
- return '<table class="dt-eval sd-table"><tr>'+labels.map((l,i)=>'<th>'+sdButton(keys[i],esc(l),l)+'</th>').join('')+'</tr><tr>'+vals.map((x,i)=>'<td>'+sdButton(keys[i],esc(i===5?x:i===0||i===4?sdRaw(x):sdSigned(x)),labels[i])+'</td>').join('')+'</tr></table>'+(h.op.marketEvidence?'<div class=sd-odds-strip>単勝 '+esc(h.op.marketEvidence.odds)+'倍／'+esc(h.op.marketEvidence.popularity)+'人気｜'+esc(h.op.marketEvidence.observedAt)+'</div>':'')+'<div class=sd-panel id=score-detail-panel hidden></div>';
+ const cell=(x,i)=>!debut&&((i===1&&h.op.conditionHoldZero)||(i===2&&h.op.reviewHoldZero))?'保（0）':i===5?x:i===0||i===4?sdRaw(x):sdSigned(x);
+ return '<table class="dt-eval sd-table"><tr>'+labels.map((l,i)=>'<th>'+sdButton(keys[i],esc(l),l)+'</th>').join('')+'</tr><tr>'+vals.map((x,i)=>'<td>'+sdButton(keys[i],esc(cell(x,i)),labels[i])+'</td>').join('')+'</tr></table>'+(h.op.marketEvidence?'<div class=sd-odds-strip>単勝 '+esc(h.op.marketEvidence.odds)+'倍／'+esc(h.op.marketEvidence.popularity)+'人気｜'+esc(h.op.marketEvidence.observedAt)+'</div>':'')+'<div class=sd-panel id=score-detail-panel hidden></div>';
 };
 const cwA=sdAbility,cwC=sdCondition,cwR=sdReview,cwM=sdMarket,cwT=sdTotal,cwMark=sdMark,cwN=sdNewGroup;
 sdAbility=function(h){return h.op?sdRow('能力点',esc(sdRaw(h.scores[0])),h.op.abilityReason||'未算出')+sdRow('採用走',esc(h.op.abilityRuns??'―'))+h.runs.map(t=>sdRow(t.actualOrder+'走前',esc(sdRaw(t.index)),t.indexState)).join(''):cwA(h)};
-sdCondition=function(r,h){if(!r.currentWeek)return cwC(r,h);return sdRow('C1部分原点',esc(sdSigned(h.op.conditionRaw)))+sdRow('運用条件',esc(sdSigned(h.scores[1])),'原点×0.25')+h.op.conditionItems.map(x=>sdRow(x.item+(x.item==='調教'?'（参考）':''),esc(sdSigned(x.raw==null?null:Number(x.raw))),x.state+'｜'+(x.evidence||''))).join('')+sdNote('調教参考点は条件内に一度のみ加算。未確認は0点補完なし。展開は無配点、コースは既存配点。')};
-sdReview=function(h){return h.op?sdRow(h.op.reviewPartial?'回顧部分点':'回顧合成',esc(sdSigned(h.scores[2])),h.op.reviewSynthesisState||'合成根拠未登録')+sdRow('前走回顧（監査済み）',esc(sdSigned(h.op.previousReview)),h.op.reviewState||'未登録')+sdNote('合成は前走60%・2走前30%・3走前10%、確認済み走のみ重みどおり加算（換算×0.375）。未確認走はHOLD、繰り上げ・0点補完なし。'):cwR(h)};
+sdCondition=function(r,h){if(!r.currentWeek)return cwC(r,h);const hz=h.op.conditionHoldZero;return sdRow('C1部分原点',esc(hz?'保（0）':sdSigned(h.op.conditionRaw)),hz?'条件保留のため保（0）表示・計算は0（確認済み0と区別）':'')+sdRow('運用条件',esc(hz?'保（0）':sdSigned(h.scores[1])),'原点×0.25'+(hz?'／保（0）は0で計算':''))+h.op.conditionItems.map(x=>{const ih=x.raw==null&&String(x.state).startsWith('HOLD');return sdRow(x.item+(x.item==='調教'?'（参考）':''),esc(ih?'保（0）':sdSigned(x.raw==null?null:Number(x.raw))),x.state+'｜'+(x.evidence||'')+(ih?'｜保留のため保（0）・計算0':''))}).join('')+sdNote('調教参考点は条件内に一度のみ加算。条件保留は保（0）表示・計算0（対象外・無配点・参考のみ非選択は保（0）にしない）。展開は無配点、コースは既存配点。')};
+sdReview=function(h){if(!h.op)return cwR(h);const hz=h.op.reviewHoldZero,un=h.scores[2]==null&&!hz;return sdRow(hz?'回顧保（0）':un?'回顧（未回顧）':h.op.reviewPartial?'回顧部分点':'回顧合成',esc(hz?'保（0）':sdSigned(h.scores[2])),h.op.reviewSynthesisState||'合成根拠未登録')+sdRow(hz?'前走回顧（保留）':'前走回顧（監査済み）',esc(hz?'保（0）':sdSigned(h.op.previousReview)),h.op.reviewState||'未登録')+sdNote('合成は前走60%・2走前30%・3走前10%、確認済み走のみ重みどおり加算（換算×0.375）。回顧保留は保（0）表示・計算0（確認済み0と区別、重み繰り上げなし）。未回顧は保留と区別し点なし。')};
 sdMarket=function(r,h){return r.currentWeek?sdRow('市場',esc(sdSigned(h.scores[3])),h.op.marketEvidence?'原票取得 '+h.op.marketEvidence.observedAt:'発走前市場登録待ち'):cwM(r,h)};
-sdTotal=function(r,h){return r.currentWeek?sdRow('運用部分総合',esc(sdRaw(h.scores[4])),'取得済み項目のみ')+sdNote('正式総合・順位・印未認定。欠測を0と見なさない。'):cwT(r,h)};
+sdTotal=function(r,h){return r.currentWeek?sdRow('運用総合（市場前）',esc(sdRaw(h.scores[4])),'能力＋条件＋回顧（保留は保（0）で0計算）')+sdNote('正式総合・順位・印未認定。保（0）は確認済み0と表示区別し、保留理由は内訳に明記。未回顧・市場は点なし。'):cwT(r,h)};
 sdMark=function(r,h){return r.currentWeek?sdNote(r.approvedOutput?'運用印 '+h.mark+'（正式認定とは別）':'正式な順位・印の接続待ち。'):cwMark(r,h)};
 sdNewGroup=function(r,h,j){return r.currentWeek?(h.op.newcomer?sdRow(debutHeads[j],esc(sdRaw(h.op.newcomer.parts[j])),'承認済み専用評価'):sdNote(h.op.newcomerState||'新馬専用評価の登録待ち。通常戦の点数を使用しません。')):cwN(r,h,j)};
 const cwHorseResult=integratedHorseResult;
-integratedHorseResult=function(r,h){if(!r.currentWeek)return cwHorseResult(r,h);return '<details class=evidence-summary><summary>特徴バッジ・血統</summary>'+sdRow('特徴バッジ',esc(h.op.badges.join('／')||'未確認'),'候補・無配点・方向未認定')+sdRow('父',esc(h.basic.sire||'―'))+sdRow('母父',esc(h.basic.damsire||'―'))+sdRow('馬ID',esc(h.horseId||'未確認'),h.op.identity+'｜JRA馬ID '+esc(h.jraHorseId||'未確認'))+'</details>'};
+integratedHorseResult=function(r,h){if(!r.currentWeek)return cwHorseResult(r,h);const prov=h.provisionalBadges||[];const provText=prov.map(b=>b.label+'（暫定・薄色）支持'+b.hit_count+'/'+b.sample_count+'走｜過去走 '+(b.source_past_rx||[]).join('・')+'｜'+b.rule).join('／');return '<details class=evidence-summary><summary>特徴バッジ・血統</summary>'+sdRow('特徴バッジ',esc(h.op.badges.join('／')||'なし'),'既存候補・無配点・方向未認定')+sdRow('暫定バッジ（薄色）',esc(prov.map(b=>b.badge).join('／')||((h.op.badgeState==='未確認')?'未確認（特徴なしではない）':'なし')),provText||'少数サンプルの事実に基づく暫定候補・無配点・方向未確認。候補なしは未確認で、特徴なしとはしない。')+sdRow('父',esc(h.basic.sire||'―'))+sdRow('母父',esc(h.basic.damsire||'―'))+sdRow('馬ID',esc(h.horseId||'未確認'),h.op.identity+'｜JRA馬ID '+esc(h.jraHorseId||'未確認'))+'</details>'};
 const cwSort=sortRows;
 sortRows=function(i,k,d){cwSort(i,k,d);const r=races[i],root=document.getElementById('list'+i);if(!r?.currentWeek||!root)return;
  root.querySelectorAll('.sort > span:last-child,.debut-sort > span:last-child').forEach(x=>x.textContent='印');
@@ -57,7 +60,7 @@ const cwResearch=research;
 research=function(){return postSummary('2026-12-19')+postSummary('2026-12-20')+card('分析','<p class=entry-notice>前週までの分析を維持。今週の結果取り込み後に累積します。正式採点・独立検証は別管理。</p>')};
 const cwDraw=draw;
 draw=function(){cwDraw();const m=document.getElementById('mode');if(m)m.textContent=days.map(x=>x.slice(5).replace('-','/')).join('・')+' '+CW.version;
- document.querySelectorAll('details.entry-notice').forEach(e=>{const s=e.querySelector('summary'),p=e.querySelector('p');if(s)s.textContent='今週の運用評価';if(p)p.textContent='能力・条件・回顧・バッジは運用データ。調教だけ参考点を条件内に含みます。欠測は未確認。回顧は監査済み119頭の部分点（前走のみ×60%）を反映し未採用は保留、新馬専用評価は理由付き保留、市場・馬場は当日登録で更新。正式認定値は変更しません。';});
+ document.querySelectorAll('details.entry-notice').forEach(e=>{const s=e.querySelector('summary'),p=e.querySelector('p');if(s)s.textContent='今週の運用評価';if(p)p.textContent='能力・条件・回顧・バッジは運用データ。調教だけ参考点を条件内に含みます。回顧は監査済み119頭の部分点（前走のみ×60%）＋保留185頭は保（0）表示・計算0、条件保留330頭も保（0）、血統コース補助69頭・枠4頭を条件に反映、未回顧267頭は区別して点なし。暫定バッジは薄色表示・無配点。新馬専用評価は理由付き保留、市場・馬場は当日登録で更新。正式認定値は変更しません。';});
  if(typeof query!=='undefined'&&query){document.querySelectorAll('details.racefold').forEach((el,i)=>{const r=races[i];if(!r)return;const hit=r.horses.filter(h=>h.name.includes(query));if(hit.length){const sm=el.querySelector('summary');if(sm&&!sm.querySelector('.cw-search-hit')){const d=document.createElement('div');d.className='cw-search-hit';d.style.cssText='font-size:12px;color:#52637a;padding:2px 8px';d.textContent='該当馬：'+hit.map(h=>(h.no??'―')+' '+h.name+' '+h.mark).join('／');sm.append(d);}}});}
 };
 // 当日更新: 馬場・市場登録後の再計算と発走前固定（承認済み方式のみ）

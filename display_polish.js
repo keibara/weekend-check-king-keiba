@@ -14,8 +14,16 @@
  }
  function featureList(h){
   const source=h?.featureBadges??h?.badges??h?.basic?.featureBadges;
-  if(!Array.isArray(source))return [];
-  return source.slice(0,3).flatMap(x=>{
+  const existing=Array.isArray(source)?source:[];
+  const provisional=Array.isArray(h?.provisionalBadges)?h.provisionalBadges:[];
+  const seen=new Set(existing.map(x=>typeof x==='string'?x:x?.label??x?.name));
+  const provChips=provisional.filter(b=>b&&!seen.has(b.badge)).slice(0,Math.max(0,3-existing.length)).map(b=>{
+   const e=document.createElement('span');e.className='feature-chip feature-provisional';
+   e.textContent=Array.from(b.badge||b.label||'').slice(0,4).join('');
+   e.title='暫定バッジ（薄色・無配点・方向未確認） '+(b.label||b.badge)+' 支持'+b.hit_count+'/'+b.sample_count+'走';
+   e.setAttribute('aria-label',e.title);return e;
+  });
+  return [...existing.slice(0,3).flatMap(x=>{
    const label=typeof x==='string'?x:x?.label??x?.name;
    if(typeof label!=='string'||!label.trim())return [];
    const kind=typeof x==='object'?(x.type??x.kind??label):label;
@@ -23,7 +31,7 @@
    const e=document.createElement('span');e.className='feature-chip'+(up?' feature-up':down?' feature-down':'');
    e.textContent=up?'▲':down?'▼':Array.from(label).slice(0,4).join('');
    e.title=h?.op?'特徴候補（無配点） '+label:label;e.setAttribute('aria-label',e.title);return [e];
-  });
+  }),...provChips].slice(0,3);
  }
  function refresh(){
   document.querySelectorAll('.horse:not([data-polished])').forEach(el=>{

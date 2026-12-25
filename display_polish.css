@@ -30,6 +30,8 @@
 .horse>.feature-line{grid-area:3/2/4/9;display:flex!important;justify-content:flex-start!important;align-items:center;gap:4px;overflow:hidden;padding:2px 5px!important;min-height:22px;border-top:1px solid var(--tbl-light)}
 .feature-chip{display:inline-block;max-width:4.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px;padding:1px 4px;background:#e2e8f0;color:#334155;font-size:10px;line-height:1.4}
 .feature-up{background:#dcfce7;color:#166534}.feature-down{background:#fee2e2;color:#991b1b}
+.feature-provisional{background:#DCE7F2;color:#5B7286}
+.hold0{font-size:.92em;white-space:nowrap}
 .sort>*{font-size:clamp(9px,2.35vw,12px)!important;white-space:nowrap!important;overflow:hidden;min-width:0;letter-spacing:-.045em}
 .sort button{font-size:inherit!important;letter-spacing:inherit;white-space:nowrap;overflow:hidden;min-width:0}
 .horse.debut-horse>.debut-parts{grid-area:2/2/3/7}
