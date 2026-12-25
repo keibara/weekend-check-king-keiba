@@ -134,7 +134,7 @@ const normalHorseRow=(h,action,r)=>{
 }
 const debutHorseRow=(r,h,action)=>{
  const d=debutView(r,h)
- return '<button class="horse debut-horse'+(h.status?' scratched':'')+'"'+(h.status?' style="opacity:.45;filter:grayscale(1)"':'')+' onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+esc(fmtW(h.weight))+'</b></span></strong><em>'+ fmtScore(h.status?null:d.total)+'</em><i class="'+markClass(d.mark)+'">'+(h.status?'<span style="font-size:.72em">'+h.status+'</span>':esc(displayMark(r,h)))+'</i><span class=debut-parts>'+join(d.parts,x=>'<span>'+ fmtScore(x)+'</span>')+'</span></button>'
+ return '<button class="horse debut-horse'+(h.status?' scratched':'')+'"'+(h.status?' style="opacity:.45;filter:grayscale(1)"':'')+' onclick="'+action+'">'+box(h)+'<strong><span class=hname>'+esc(h.name)+'</span><span class=wj><span class=rider>'+esc(riderShort(h))+'</span><b>'+esc(fmtW(h.weight))+'</b></span></strong><em>'+ fmtScore(h.status?null:(d.grandTotal??d.total))+'</em><i class="'+markClass(d.mark)+'">'+(h.status?'<span style="font-size:.72em">'+h.status+'</span>':esc(displayMark(r,h)))+'</i><span class=debut-parts>'+join(d.parts,x=>'<span>'+ fmtScore(x)+'</span>')+'</span></button>'
 }
 const sharedHorseRow=(r,h,action)=>isDebut(r)?debutHorseRow(r,h,action):normalHorseRow(h,action,r)
 const detailOrders=new Map()
@@ -142,7 +142,7 @@ function sortRows(i,k,d){
  const r=races[i],debut=isDebut(r)
  const label=(x,j)=>'<button class="'+(j===k?'on':'')+'" onclick="sortRows('+i+','+j+','+(j===k?-d:-1)+')">'+x+(j===k?(d===1?'↑':'↓'):'')+'</button>'
  const head=debut?'<div class="sort debut-sort">'+label(r.entryConfirmed?'馬番':'馬名',-1)+'<div class=debut-parts>'+join(debutHeads,x=>'<span>'+x+'</span>')+'</div>'+label('総合力',4)+'<span>印</span></div>':'<div class=sort>'+label(r.entryConfirmed?'馬番':'馬名',-1)+'<small>脚質</small>'+join(heads,label)+'<span>印</span></div>'
- const ordered=(typeof itHas==='function'&&itHas(r)?itOrder(r,k,d):[...r.horses].sort(debut?(a,b)=>k<0?compare(-1,d)(a,b):((debutView(r,a).total==null?1:0)-(debutView(r,b).total==null?1:0))||d*((debutView(r,a).total??0)-(debutView(r,b).total??0))||a.slot-b.slot:(!debut&&hasAbilityReference(r)&&k>=0?(a,b)=>{
+ const ordered=(typeof itHas==='function'&&itHas(r)?itOrder(r,k,d):[...r.horses].sort(debut?(a,b)=>k<0?compare(-1,d)(a,b):(((debutView(r,a).grandTotal??debutView(r,a).total)==null?1:0)-((debutView(r,b).grandTotal??debutView(r,b).total)==null?1:0))||d*(((debutView(r,a).grandTotal??debutView(r,a).total)??0)-((debutView(r,b).grandTotal??debutView(r,b).total)??0))||a.slot-b.slot:(!debut&&hasAbilityReference(r)&&k>=0?(a,b)=>{
   if(!!a.status!==!!b.status)return a.status?1:-1
   const x=k===0?referenceAbility(r,a):k===3?score(a.scores[3]):null,y=k===0?referenceAbility(r,b):k===3?score(b.scores[3]):null
   return (!Number.isFinite(x)||!Number.isFinite(y)?Number(!Number.isFinite(x))-Number(!Number.isFinite(y)):d*(x-y))||a.slot-b.slot
@@ -451,7 +451,7 @@ w5Restore()
 const win5Set=()=>win5Sets[day]
 const win5Races=()=>win5Set().ids.map(id=>pre.find(r=>r.id===id&&r.date===win5Set().date))
 const w5Priority=m=>({'◎':0,'○':1,'▲':2,'△':3,'―':4,'消':5,'消し':5}[m]??4)
-const w5Ordered=r=>r.horses.filter(h=>!h.status).sort((a,b)=>w5Priority(displayMark(r,a))-w5Priority(displayMark(r,b))||(isDebut(r)?((debutView(r,b).total??-1)-(debutView(r,a).total??-1)):compare(4,-1)(a,b)))
+const w5Ordered=r=>r.horses.filter(h=>!h.status).sort((a,b)=>w5Priority(displayMark(r,a))-w5Priority(displayMark(r,b))||(isDebut(r)?(((debutView(r,b).grandTotal??debutView(r,b).total)??-1)-((debutView(r,a).grandTotal??debutView(r,a).total)??-1)):compare(4,-1)(a,b)))
 const w5Picked=(r,h)=>!!win5Selected.get(r.id)?.has(h.horseId)
 function win5Totals(){
  const counts=win5Races().map(r=>r?r.horses.filter(h=>!h.status&&w5Picked(r,h)).length:0)
