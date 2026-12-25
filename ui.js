@@ -38,7 +38,7 @@ const riderFull=h=>h.riderFull||h.rider||'―'
 const stars=(n,c)=>n==null?'<span class=off>―</span>':'<b class='+c+' aria-label="'+n+' / 5">'+'★'.repeat(n)+'☆'.repeat(5-n)+'</b>'
 const referenceFor=r=>{if(r?.currentWeek)return r.opReference?.order?r.opReference:null;if(typeof marketHold==='function'&&marketHold(r))return null;const q=typeof REF_TRIAL!=='undefined'?REF_TRIAL[r?.id]:null;if(!q)return null;const ids=r.horses.map(h=>h.horseId).sort();if(ids.length!==q.roster.length||ids.some((id,i)=>id!==q.roster[i]))return null;if(!q.new&&r.horses.some(h=>!h.status&&score(h.scores[4])!==q.sourceScores[h.horseId]))return null;return q}
 const staleScratch=r=>!!referenceFor(r)?.order?.some(id=>r.horses.some(h=>h.horseId===id&&h.status))
-const marketApplied=r=>!isDebut(r)&&r.horses.some(h=>!h.status)&&r.horses.filter(h=>!h.status).every(h=>score(h.scores[3])!=null)
+const marketApplied=r=>r.horses.some(h=>!h.status)&&r.horses.filter(h=>!h.status).every(h=>isDebut(r)?h.op?.newcomer?.market!=null:score(h.scores[3])!=null)
 const status=r=>{if(typeof itResult==='function'&&itResult(r))return '<div class=stats><span class=ref-label>JRA確定結果・統合参考表示</span></div>';if(typeof marketHold==='function'&&marketHold(r))return '<div class=stats>信頼 ―（保留）　波乱 ―（保留）　<span class=ref-label>市場評価HOLD・市場前参考</span></div>';const q=referenceFor(r);if(staleScratch(r))return '<div class=stats>信頼 ―　波乱 ―　<span class=ref-label>取消後再計算保留</span></div>';return q?'<div class=stats title="参考：保存済み点差・分布・取得率。勝率ではありません"><span>信頼 '+stars(q.stars,'gold')+' <small>'+q.trust+'</small></span><span title="固定暫定境界：55未満 / 55〜65未満 / 65〜75未満 / 75〜85未満 / 85以上（確率ではない）">波乱 '+(q.absoluteFlames==null?'―':'🔥'.repeat(q.absoluteFlames))+' <small>'+(q.upset==null?'―':q.upset)+'</small></span><span class=ref-label>'+ (isDebut(r)?'新馬参考':marketApplied(r)?'市場反映済':'市場前参考')+'</span></div>':'<div class=stats><span>信頼 '+stars(r.trust,'gold')+'</span><span>波乱 '+stars(r.upset,'red')+'</span></div>'}
 /* レース名の直後にクラス。データ側のクラス項目（class/クラス/raceClass等）がある場合のみ表示し、なければ捏造しない。
    レース名自体がクラス名（例「3歳以上2勝クラス」）の場合は重複表示しない */
@@ -236,7 +236,7 @@ function openHorseDetail(dlg){
 }
 function debutDetail(r,h,dlg){
  const d=debutView(r,h)
- dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">×</button></div><div class=dt-body><h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'</span></h3>'+scoreDetailTable(r,h)+(h.basic?'<div class=dt-memo><p>血統：父 '+esc(h.basic.sire||'―')+'／母 '+esc(h.basic.dam||'―')+'（母父 '+esc(h.basic.damsire||'―')+'）</p>'+(h.basic.training?'<p>調教評価（土曜取得・部分情報）：'+esc(h.basic.training)+'</p>':'')+'</div>':'')+'<div class=dt-memo><p>'+esc(h.age)+'／'+esc(h.trainer)+'</p></div>'+fold('データ出典',rows({レース:r.id,馬:h.horseId,取得:r.entryAt??r.at,版:r.entryVersion??r.version}))+'</div>'
+ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.name)+'</h2><button class=dt-close aria-label="閉じる" onclick="this.closest(\'dialog\').close()">×</button></div><div class=dt-body><h3 class=dt-sec>今回<span>'+esc(r.date)+' '+esc(r.venue)+' '+r.no+'R '+esc(r.name)+'</span></h3>'+scoreDetailTable(r,h)+(h.basic?'<div class=dt-memo><p>血統：父 '+esc(h.basic.sire||'―')+'／母 '+esc(h.basic.dam||'―')+'（母父 '+esc(h.basic.damsire||'―')+'）</p>'+(h.basic.training?'<p>調教評価（土曜取得・部分情報）：'+esc(h.basic.training)+'</p>':'')+'</div>':'')+'<div class=dt-memo><p>'+esc(h.age)+'／'+esc(h.trainer)+'</p></div>'+fold('買い目候補（参考）',refPlan(r))+fold('データ出典',rows({レース:r.id,馬:h.horseId,取得:r.entryAt??r.at,版:r.entryVersion??r.version}))+'</div>'
  openHorseDetail(dlg)
 }
 function horse(i,n,explicitRace){
@@ -338,7 +338,7 @@ function refPlan(r){
  const plan=p=>{
   const body=p.groups.length?p.groups.map(g=>renderBetGroup(r,g)).join(''):'<p class=sub>見送り</p>';
   return '<details class="bp-plan" open><summary><span class=bp-name>'+esc(p.name)+'</span><span class=bp-summary>'+(p.groups.length?p.groups.map(g=>esc(g.type)+' '+g.combos.length+'点').join('・'):'見送り')+'</span><b class=bp-total>'+p.points+' / '+p.cap+'点</b></summary><div class=bp-body>'+body+'</div></details>'};
- const reason=q.new?'新馬戦：別枠・最終推奨HOLD（'+typeLabel+'）':typeLabel;
+ const reason=typeLabel+(q.new?'（新馬・通常と同じ方式）':'');
  return '<div class=bp-status><b>'+esc(reason)+'</b><small>判定D→A→B→C｜信頼'+q.stars+'・波乱'+q.absoluteFlames+'・首位差'+trial.gap.toFixed(2)+'・2-6位差'+trial.oppGap.toFixed(2)+'｜最終推奨：保留（オッズ・当日変更未確認）</small></div><div class=bp-list>'+trial.plans.map(plan).join('')+'</div><p class=bp-note>点数 / 上限点数。'+(marketApplied(r)?'市場反映後':'市場前')+'順位による新方式（発走前固定・結果後変更禁止）。購入機能なし。馬番未確定は馬名表示。</p>';
 }
 

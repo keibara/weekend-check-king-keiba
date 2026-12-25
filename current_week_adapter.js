@@ -68,19 +68,40 @@ draw=function(){cwDraw();const m=document.getElementById('mode');if(m)m.textCont
  if(typeof query!=='undefined'&&query){document.querySelectorAll('details.racefold').forEach((el,i)=>{const r=races[i];if(!r)return;const hit=r.horses.filter(h=>h.name.includes(query));if(hit.length){const sm=el.querySelector('summary');if(sm&&!sm.querySelector('.cw-search-hit')){const d=document.createElement('div');d.className='cw-search-hit';d.style.cssText='font-size:12px;color:#52637a;padding:2px 8px';d.textContent='該当馬：'+hit.map(h=>(h.no??'―')+' '+h.name+' '+h.mark).join('／');sm.append(d);}}});}
 };
 // 当日更新: 馬場・市場登録後の再計算と発走前固定（承認済み方式のみ）
+// 信頼度・波乱度（通常・新馬共通）。点差・分布・充足率から算出、勝率ではない。
+const cwTrustUpset=(t,cov)=>{
+ const gap=t[0]-t[1],top4=t[0]-t[Math.min(3,t.length-1)],spread=t[0]-t[t.length-1];
+ const trust=Math.round(100*cov*(0.25+0.75*gap/(gap+5))*10)/10;
+ const upset=Math.round(100*(0.4*5/(5+gap)+0.4*10/(10+top4)+0.2*20/(20+spread))*10)/10;
+ const flames=upset<55?1:upset<65?2:upset<75?3:upset<85?4:5;
+ return {trust,upset,flames,stars:Math.min(5,Math.max(1,Math.floor(trust/20)+1)),gap:Math.round(gap*10000)/10000,top4spread:Math.round(top4*10000)/10000};
+};
+// 新馬買い目（たかし指示 2026-12-26）：通常戦と同じD/A/B/C方式。
+// 専用評価＋市場点の総合（grandTotal、市場未登録時は専用評価）で信頼度・波乱度・点差を算出。
+// 市場未登録時は最終推奨HOLD維持、朝の市場登録（applyMarketUpdate）で再生成する。
+window.cwDebutReference=function(r){
+ const scoreOf=h=>h.op.newcomer?.grandTotal??h.op.newcomer?.total??null;
+ const ranked=r.horses.filter(h=>!h.status&&Number.isFinite(scoreOf(h))).sort((a,b)=>scoreOf(b)-scoreOf(a)||a.slot-b.slot);
+ if(ranked.length<7){r.opReference=null;return null}
+ const cov=ranked.length/r.horses.length;
+ const q=cwTrustUpset(ranked.map(scoreOf),cov);
+ r.opReference={new:true,coverage:Math.round(cov*10000)/10000,ranked:ranked.length,field:r.horses.length,
+  trust:q.trust,upset:q.upset,stars:q.stars,flames:q.flames,absoluteFlames:q.flames,gap:q.gap,top4spread:q.top4spread,
+  order:ranked.map(h=>h.horseId),roster:r.horses.map(h=>h.horseId).sort(),
+  sourceScores:Object.fromEntries(r.horses.map(h=>[h.horseId,scoreOf(h)])),
+  newHorses:Object.fromEntries(r.horses.map(h=>[h.horseId,{mark:h.op.newcomer?.mark||'―'}]))};
+ return r.opReference;
+};
 window.cwRecompute=function(r){
  const ranked=r.horses.filter(h=>!h.status&&Number.isFinite(h.scores[4])).sort((a,b)=>b.scores[4]-a.scores[4]||(b.scores[0]||0)-(a.scores[0]||0)||a.slot-b.slot);
  const marks=['◎','○','▲','△','△']; // 印上限5
  ranked.forEach((h,i)=>{h.mark=marks[i]||'―';h.op.preMarketRank=i+1});
  r.horses.forEach(h=>{if(!ranked.includes(h))h.mark='―'});
  if(r.raceType==='regular'&&ranked.length>=2){
-  const t=ranked.map(h=>h.scores[4]),gap=t[0]-t[1],top4=t[0]-t[Math.min(3,t.length-1)],spread=t[0]-t[t.length-1],cov=ranked.length/r.horses.length;
-  const trust=Math.round(100*cov*(0.25+0.75*gap/(gap+5))*10)/10;
-  const upset=Math.round(100*(0.4*5/(5+gap)+0.4*10/(10+top4)+0.2*20/(20+spread))*10)/10;
-  const flames=upset<55?1:upset<65?2:upset<75?3:upset<85?4:5;
-  r.opReference={new:false,coverage:Math.round(cov*10000)/10000,ranked:ranked.length,field:r.horses.length,trust,upset,
-   stars:Math.min(5,Math.max(1,Math.floor(trust/20)+1)),flames,absoluteFlames:flames,gap:Math.round(gap*10000)/10000,
-   top4spread:Math.round(top4*10000)/10000,order:ranked.map(h=>h.horseId),
+  const cov=ranked.length/r.horses.length,q=cwTrustUpset(ranked.map(h=>h.scores[4]),cov);
+  r.opReference={new:false,coverage:Math.round(cov*10000)/10000,ranked:ranked.length,field:r.horses.length,trust:q.trust,upset:q.upset,
+   stars:q.stars,flames:q.flames,absoluteFlames:q.flames,gap:q.gap,
+   top4spread:q.top4spread,order:ranked.map(h=>h.horseId),
    roster:r.horses.map(h=>h.horseId).sort(),sourceScores:Object.fromEntries(r.horses.map(h=>[h.horseId,h.scores[4]])),newHorses:{}};
  }
 };
@@ -120,6 +141,7 @@ window.applyMarketUpdate=function(raceRx,oddsByHorseId,observedAt,meta){
   const marks=['◎','○','▲','△','△'];
   ranked.forEach((h,i)=>{h.op.newcomer.mark=marks[i]||'―';h.op.newcomer.rank=i+1;h.mark=h.op.newcomer.mark});
   r.horses.forEach(h=>{if(!ranked.includes(h)){h.mark='―';if(h.op.newcomer)h.op.newcomer.mark='―'}});
+  cwDebutReference(r); // 市場込み総合で買い目（D/A/B/C）を再生成
  }else cwRecompute(r);
  draw();
  return {ok:true,race:r.venue+r.no+'R',observedAt};
@@ -172,6 +194,7 @@ window.applyNewcomerUpdate=function(updates,observedAt){ // [{entryKey,parts,tot
  let n=0;for(const u of updates||[]){for(const r of pre){const h=r.horses.find(x=>x.entryKey===u.entryKey);
   if(h&&u.parts){h.op.newcomer=Object.assign({},h.op.newcomer,{parts:u.parts,total:u.total,mark:u.mark,source:u.source,observedAt});
    h.op.newcomerState='新馬専用評価v1.1接続済（'+observedAt+'）';n++;}}}
+ pre.filter(r=>r.raceType==='newcomer').forEach(r=>cwDebutReference(r));
  draw();return {ok:true,updated:n,observedAt};};
 window.applyResultUpdate=function(raceRx,results,observedAt){ // 結果は発走前評価へ逆流させない
  const r=pre.find(x=>x.rx===raceRx);if(!r)return {ok:false,reason:'race not found'};
@@ -181,7 +204,9 @@ window.applyResultUpdate=function(raceRx,results,observedAt){ // 結果は発走
 window.freezePrestart=function(raceRx,label){
  const races=raceRx?pre.filter(r=>r.rx===raceRx):pre;
  const snaps=races.map(r=>({label:label||'発走前固定',frozenAt:new Date().toISOString(),version:CW.version,
-  formula:CW.formula||null,rx:r.rx,date:r.date,venue:r.venue,no:r.no,time:r.time,betType:r.betType||null,
+  formula:CW.formula||null,rx:r.rx,date:r.date,venue:r.venue,no:r.no,time:r.time,
+  betType:(typeof makeBetPatterns==='function'&&r.opReference)?(makeBetPatterns(r.opReference)?.type||null):(r.betType||null),
+  betFinal:'HOLD',
   opReference:r.opReference||null,
   horses:r.horses.map(h=>({entryKey:h.entryKey,horseId:h.horseId,no:h.no,frame:h.frame,status:h.status,
    scores:h.scores,mark:h.mark,rank:h.op.preMarketRank??null,marketEvidence:h.op.marketEvidence||null}))}));
@@ -192,5 +217,6 @@ for(const q of CW.marketUpdates||[])applyMarketUpdate(q.raceRx,q.odds,q.observed
 for(const q of CW.meetingUpdates||[])applyTrackUpdate(q.date,q.venue,q.values,q.observedAt);
 for(const q of CW.newcomerUpdates||[])applyNewcomerUpdate(q.updates,q.observedAt);
 for(const q of CW.resultUpdates||[])applyResultUpdate(q.raceRx,q.results,q.observedAt);
+pre.filter(r=>r.raceType==='newcomer').forEach(r=>cwDebutReference(r));
 
 draw();
