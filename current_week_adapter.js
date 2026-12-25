@@ -62,8 +62,42 @@ sortRows=function(i,k,d){cwSort(i,k,d);const r=races[i],root=document.getElement
 };
 const cwResearch=research;
 research=function(){return postSummary('2026-12-19')+postSummary('2026-12-20')+card('分析','<p class=entry-notice>前週までの分析を維持。今週の結果取り込み後に累積します。正式採点・独立検証は別管理。</p>')};
+
+// 開催情報の用語ヘルプ（たかし指示 2026-12-26）：小さい「？」を押すと簡潔な説明を表示。公式定義に基づく。
+const CW_TERM_HELP={
+ '天候':'開催当日の天気。JRAが発表する開催情報の一つです。',
+ '芝':'芝コースの馬場状態。良・稍重・重・不良の順に水分が多く、時計がかかりやすくなります（JRAの馬場状態区分）。',
+ 'ダート':'ダートコースの馬場状態。良・稍重・重・不良の順に水分が多くなります（JRAの馬場状態区分）。',
+ 'クッション値':'芝の硬さを示すJRA公表の数値。値が大きいほど硬く、小さいほど柔らかい馬場です。',
+ '芝含水率':'芝コースの土に含まれる水分の割合（％）。高いほど湿った馬場です。',
+ 'ダート含水率':'ダートコースの砂に含まれる水分の割合（％）。高いほど湿った馬場です。',
+ '時計傾向':'当日のレースで出ている走破時計が、標準と比べて速いか遅いかの傾向です。',
+ '脚質傾向':'当日のレースで逃げ・先行・差しなど、どの脚質が好走しているかの傾向です。',
+ '内外の有利不利':'コースの内側と外側、どちらを通った馬が好走しているかの傾向です。',
+ '出走取消':'出走を取りやめた馬の情報です。',
+ '騎手変更':'発表後に騎手が替わった馬の情報です。',
+ '更新時刻':'この開催情報を最後に更新した時刻です。'
+};
+window.cwTermHelp=function(btn){
+ const box=btn.closest('.row')?.querySelector('.term-help-text');
+ if(box){box.hidden=!box.hidden;btn.setAttribute('aria-expanded',String(!box.hidden));}
+};
+function cwAddTermHelp(){
+ document.querySelectorAll('.row').forEach(r=>{
+  const label=r.querySelector('span');if(!label||r.dataset.termHelp)return;
+  const term=label.textContent.trim();const text=CW_TERM_HELP[term];if(!text)return;
+  r.dataset.termHelp='1';
+  const btn=document.createElement('button');btn.type='button';btn.className='term-help-btn';
+  btn.textContent='？';btn.setAttribute('aria-label',term+'の説明');btn.setAttribute('aria-expanded','false');
+  btn.style.cssText='margin-left:4px;width:16px;height:16px;padding:0;border:1px solid var(--line,#ccc);border-radius:50%;font-size:10px;line-height:1;vertical-align:middle;cursor:pointer;background:transparent;color:inherit';
+  btn.onclick=()=>cwTermHelp(btn);label.appendChild(btn);
+  const box=document.createElement('div');box.className='term-help-text';box.hidden=true;
+  box.style.cssText='flex-basis:100%;font-size:12px;color:#52637a;padding:4px 0 2px;line-height:1.5';
+  box.textContent=text;r.appendChild(box);r.style.flexWrap='wrap';
+ });
+}
 const cwDraw=draw;
-draw=function(){cwDraw();const m=document.getElementById('mode');if(m)m.textContent=days.map(x=>x.slice(5).replace('-','/')).join('・');
+draw=function(){cwDraw();cwAddTermHelp();const m=document.getElementById('mode');if(m)m.textContent=days.map(x=>x.slice(5).replace('-','/')).join('・');
  document.querySelectorAll('details.entry-notice').forEach(e=>{const s=e.querySelector('summary'),p=e.querySelector('p');if(s)s.textContent='今週の運用評価';if(p)p.textContent=days.map(x=>x.slice(5).replace('-','/')).join('・')+' '+CW.version+'。能力・条件・回顧・バッジは運用データ。調教だけ参考点を条件内に含みます。回顧は監査済み119頭（前走のみ100%）＋保留185頭は保（0）表示・計算0、条件は12項目個別判定・C1原点×0.75（今週限り、条件保（0）133頭、馬場は全履歴プロフィール571頭接続・当日公式登録で再集計）、血統コース補助69頭・枠4頭を条件に反映、未回顧267頭は区別して点なし。暫定バッジは薄色表示・無配点。新馬117頭は専用評価v1.1接続済（動き・併せ・初戦調整方針は保留）＋市場点0〜+1.5を騎手の右に別枠表示（未登録時は保留、朝の市場登録で再計算）、馬場は当日登録で更新。正式認定値は変更しません。';});
  if(typeof query!=='undefined'&&query){document.querySelectorAll('details.racefold').forEach((el,i)=>{const r=races[i];if(!r)return;const hit=r.horses.filter(h=>h.name.includes(query));if(hit.length){const sm=el.querySelector('summary');if(sm&&!sm.querySelector('.cw-search-hit')){const d=document.createElement('div');d.className='cw-search-hit';d.style.cssText='font-size:12px;color:#52637a;padding:2px 8px';d.textContent='該当馬：'+hit.map(h=>(h.no??'―')+' '+h.name+' '+h.mark).join('／');sm.append(d);}}});}
 };
