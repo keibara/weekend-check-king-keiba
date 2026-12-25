@@ -65,18 +65,18 @@ research=function(){return postSummary('2026-12-19')+postSummary('2026-12-20')+c
 
 // 開催情報の用語ヘルプ（たかし指示 2026-12-26）：小さい「？」を押すと簡潔な説明を表示。公式定義に基づく。
 const CW_TERM_HELP={
- '天候':'開催当日の天気。JRAが発表する開催情報の一つです。',
- '芝':'芝コースの馬場状態。良・稍重・重・不良の順に水分が多く、時計がかかりやすくなります（JRAの馬場状態区分）。',
- 'ダート':'ダートコースの馬場状態。良・稍重・重・不良の順に水分が多くなります（JRAの馬場状態区分）。',
- 'クッション値':'芝の硬さを示すJRA公表の数値。値が大きいほど硬く、小さいほど柔らかい馬場です。',
- '芝含水率':'芝コースの土に含まれる水分の割合（％）。高いほど湿った馬場です。',
- 'ダート含水率':'ダートコースの砂に含まれる水分の割合（％）。高いほど湿った馬場です。',
- '時計傾向':'当日のレースで出ている走破時計が、標準と比べて速いか遅いかの傾向です。',
- '脚質傾向':'当日のレースで逃げ・先行・差しなど、どの脚質が好走しているかの傾向です。',
- '内外の有利不利':'コースの内側と外側、どちらを通った馬が好走しているかの傾向です。',
- '出走取消':'出走を取りやめた馬の情報です。',
- '騎手変更':'発表後に騎手が替わった馬の情報です。',
- '更新時刻':'この開催情報を最後に更新した時刻です。'
+ '天候':'開催当日の天気です。雨が降り続けると芝の含水率が上がって稍重・重へ変わり、時計がかかる馬場になりやすくなります。ダートは逆に水分で締まって時計が速くなることがあります。発走前に馬場状態の変化と合わせて確認します。',
+ '芝':'芝コースの馬場状態です。良は時計が速く、スピードのある馬や前で運ぶ馬が残りやすい傾向です。稍重・重・不良になるほど時計がかかり、スタミナやパワーのある馬、差し馬が届きやすくなります。開催が進んで内側が荒れると、外を通る馬が伸びることもあります。',
+ 'ダート':'ダートコースの馬場状態です。良は砂が乾いて時計がかかりやすく、稍重・重になると水分で砂が締まって脚抜きが良くなり、時計が速くなって前が残りやすい傾向です。',
+ 'クッション値':'芝の硬さを示すJRA公表の数値で、大きいほど硬く、小さいほど柔らかい馬場です。硬いと反発が強く時計が速くなり、スピードのある馬や前で運ぶ馬が残りやすくなります。柔らかいと時計がかかり、スタミナやパワーのある馬、差し馬が届きやすくなります。',
+ '芝含水率':'芝コースの土に含まれる水分の割合（％）です。高いほど湿って時計がかかり、スタミナやパワーが問われやすくなります。低いほど乾いて硬くなり、時計が速くなりやすい傾向です。クッション値と合わせて芝の状態を判断します。',
+ 'ダート含水率':'ダートコースの砂に含まれる水分の割合（％）です。高いほど砂が締まって脚抜きが良くなり、時計が速くなって前が残りやすくなります。低いほど乾いて時計がかかり、前が苦しくなって差しが届きやすくなります。',
+ '時計傾向':'当日のレースで出ている走破時計が、標準と比べて速いか遅いかの傾向です。速い日はスピードや先行力が活きやすく、遅い日はスタミナが問われます。過去走の時計を比べるときも、その日の傾向を差し引いて見る必要があります。',
+ '脚質傾向':'当日のレースで逃げ・先行・差しなど、どの脚質が好走しているかの傾向です。前が残る日は先行馬が有利になり、差しが決まる日は後ろからでも届きます。次のレースの展開や位置取りを考える材料になります。',
+ '内外の有利不利':'コースの内側と外側、どちらを通った馬が好走しているかの傾向です。内が有利なら内枠や内を通れる馬、外が伸びる日なら外枠や外から差す馬の評価が上がります。枠順の評価が変わるため、馬場の荒れ具合と合わせて見ます。',
+ '出走取消':'出走を取りやめた馬の情報です。頭数が減ると展開やペースが変わることがあります。買い目やWIN5の候補からは外し、購入済みの場合は返還の対象になります。',
+ '騎手変更':'発表後に騎手が替わった馬の情報です。乗り替わりで評価が変わることがあり、減量騎手への変更では負担重量も変わります。印や買い目を決める前に確認します。',
+ '更新時刻':'この開催情報を最後に更新した時刻です。古い時刻のままだと、その後の馬場状態の変化や出走取消が反映されていない可能性があります。発走前に最新の情報か確認します。'
 };
 window.cwTermHelp=function(btn){
  const box=btn.closest('.row')?.querySelector('.term-help-text');
@@ -89,7 +89,7 @@ function cwAddTermHelp(){
   r.dataset.termHelp='1';
   const btn=document.createElement('button');btn.type='button';btn.className='term-help-btn';
   btn.textContent='？';btn.setAttribute('aria-label',term+'の説明');btn.setAttribute('aria-expanded','false');
-  btn.style.cssText='margin-left:4px;width:16px;height:16px;padding:0;border:1px solid var(--line,#ccc);border-radius:50%;font-size:10px;line-height:1;vertical-align:middle;cursor:pointer;background:transparent;color:inherit';
+  btn.style.cssText='margin-left:5px;width:18px;height:18px;min-width:18px;min-height:18px;flex:none;padding:0;border:1px solid #d3dae3;border-radius:50%;font-size:11px;font-weight:700;line-height:1;vertical-align:middle;cursor:pointer;background:#e8edf2;color:#66788d';
   btn.onclick=()=>cwTermHelp(btn);label.appendChild(btn);
   const box=document.createElement('div');box.className='term-help-text';box.hidden=true;
   box.style.cssText='flex-basis:100%;font-size:12px;color:#52637a;padding:4px 0 2px;line-height:1.5';
@@ -274,17 +274,23 @@ for(const q of CW.newcomerUpdates||[])applyNewcomerUpdate(q.updates,q.observedAt
 for(const q of CW.resultUpdates||[])applyResultUpdate(q.raceRx,q.results,q.observedAt);
 pre.filter(r=>r.raceType==='newcomer').forEach(r=>cwDebutReference(r));
 
-// WIN5信頼度別4パターン（別枠・研究参考）。既存手動選択・点数計算は維持し上書きしない。
+// WIN5: 以前の画面スタイル（レース小ボックス2段4列・選択表示・点数計算）を維持し、
+// 旧「少点数候補／標準候補」ボタンだけを信頼度別4パターンに置き換える（たかし指示 2026-12-26）。
+// パターンを押すと信頼度と総合順位から候補頭数を自動配分して馬が選ばれ、点数が計算される。
+// 障害など信頼度・総合順位が未算出の競走は手動選択を残し、自動では選ばない。
 // 通常買い目4分類・正式配点は変更しない。的中率の保証なし、正式推奨はHOLD固定。
-let cwW5Budget=null;
-window.cwW5SetBudget=function(n){cwW5Budget=n;draw();};
+let cwW5Budget=null,cwW5Note='',cwW5NoteDate=null;
 function cwW5Legs(){
  const rr=win5Races();if(rr.some(r=>!r))return null;
  return rr.map(r=>{
   const active=r.horses.filter(h=>!h.status);
   if(r.raceType!=='regular'||!r.opReference||!r.opReference.order?.length){
-   return {raceId:r.rx,type:'unranked',activeIds:active.map(h=>h.horseId),
-    reason:(r.raceType==='obstacle'?'障害レースは信頼度・総合順位が未算出（評価対象外）のため自動選択の根拠不足':'信頼度・総合順位が未算出のため自動選択の根拠不足')};
+   const picked=w5Ordered(r).filter(h=>w5Picked(r,h)).map(h=>h.horseId);
+   return {raceId:r.rx,type:'manual',activeIds:active.map(h=>h.horseId),
+    manualPending:!picked.length,
+    manualIds:picked.length?picked:active.map(h=>h.horseId),
+    manualCounts:picked.length?[picked.length,picked.length,picked.length,picked.length]:[1,1,1,1],
+    reason:(r.raceType==='obstacle'?'障害は評価対象外のため手動選択':'信頼度・総合順位が未算出のため手動選択')};
   }
   const op=r.opReference||{};
   const ranked=(op.order||[]).filter(id=>active.some(h=>h.horseId===id))
@@ -293,35 +299,9 @@ function cwW5Legs(){
    stars:op.stars,trust:op.trust,ranked};
  });
 }
-function cwW5Panel(){
+function cwW5Generate(){
  const rr=win5Races(),legs=cwW5Legs();
- const head='<section id=cw-w5panel class=cw-w5><style>'
-  +'.cw-w5{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:10px}'
-  +'.cw-w5 h3{margin:0 0 6px;font-size:15px}.cw-w5 .budget{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}'
-  +'.cw-w5 .budget button{border:1px solid var(--line);border-radius:6px;padding:6px 10px}'
-  +'.cw-w5 .budget button.on{background:#dbeafe}'
-  +'.cw-w5 .pat{border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}'
-  +'.cw-w5 .pat.hl{background:#eff6ff;border-color:#93c5fd}'
-  +'.cw-w5 .badge{display:inline-block;background:#dbeafe;border-radius:6px;padding:2px 8px;font-size:12px}'
-  +'.cw-w5 .leg{font-size:13px;margin:4px 0;overflow-wrap:anywhere}'
-  +'.cw-w5 small{color:var(--ink2)}</style>'
-  +'<h3>WIN5信頼度別4パターン（自動選択）</h3>'
-  +'<p class=sub>信頼度と総合順位から候補頭数を自動配分（混戦では6頭以上も可）。大きい型は小さい型の候補を含みます。比較指数は的中確率・期待値ではなく、的中率の保証はありません。旧手動選択方式は廃止しました。</p>'
-  +'<div class=budget><span class=sub>予算上限：</span>'
-  +[1,30,100,500].map(n=>'<button type=button class="'+(cwW5Budget===n?'on':'')+'" onclick="cwW5SetBudget('+n+')">'+n+'点以内</button>').join('')
-  +'</div>';
- if(!legs||typeof KingWin5Reference==='undefined')
-  return head+'<p class=sub>対象レース未接続のため推奨保留。</p></section>';
- const unranked=legs.map((l,i)=>l.type==='unranked'?{leg:i+1,race:rr[i],reason:l.reason}:null).filter(Boolean);
- if(unranked.length){
-  window.cwW5Candidate={generatedAt:new Date().toISOString(),date:win5Set().date,version:CW.version,
-   baseVersion:CW.baseVersion||null,baseZipSha256:CW.baseZipSha256||null,status:'HOLD',
-   reason:unranked.map(u=>'第'+u.leg+'競走 '+u.race.venue+u.race.no+'R：'+u.reason).join('／')};
-  return head+'<p><span class=badge>推奨保留</span></p><p class=sub>'
-   +unranked.map(u=>'第'+u.leg+'競走 '+esc(u.race.venue)+u.race.no+'R：'+esc(u.reason)+'。').join('')
-   +'根拠が揃うまで自動候補は生成しません（手動選択方式は廃止）。</p>'
-   +'<p class=sub>データ版：'+esc(CW.version)+'／取消・除外は候補から除外。発売締切前スナップショット固定・上書き拒否。</p></section>';
- }
+ if(!legs||typeof KingWin5Reference==='undefined')return null;
  const targetVerified=/公式確認済/.test(win5Set().notice||'');
  const now=Date.now();
  const prestartVerified=rr.every(r=>r.raceType!=='regular'||r.horses.filter(h=>!h.status).every(h=>h.op&&h.op.marketEvidence))
@@ -332,44 +312,34 @@ function cwW5Panel(){
  // 再表示で固定記録を上書きしない。固定はcwFreezeWin5()を発売締切前に明示実行し、共通Driveへ保存する。
  window.cwW5Candidate={generatedAt:new Date().toISOString(),date:win5Set().date,version:CW.version,
   baseVersion:CW.baseVersion||null,baseZipSha256:CW.baseZipSha256||null,
-  generator:result.version,budget:cwW5Budget,targetVerified,prestartVerified,result};
+  generator:result.version,budget:cwW5Budget,targetVerified,prestartVerified,
+  manualPendingLegs:legs.map((l,i)=>l.manualPending?i+1:null).filter(Boolean),result};
  try{const prev=localStorage.getItem('win5ConfidenceFixed_'+win5Set().date);
   window.cwW5Fixed=prev?JSON.parse(prev):null;}catch(e){window.cwW5Fixed=null}
- if(result.status==='HOLD'||!result.patterns.length)
-  return head+'<p><span class=badge>推奨保留</span></p><p class=sub>'+esc(result.reason||'生成保留')
-   +'。根拠が揃うまで自動候補は生成しません。</p></section>';
- const badge=result.highlightCap!=null
-  ?'<span class=badge>予算内の参考候補：'+result.highlightCap+'点以内</span>'
-  :'<span class=badge>推奨保留</span>'+(cwW5Budget==null?'<small> 予算上限を選ぶと予算内の参考候補を強調します</small>':'');
- const horseLabel=(r,id)=>{const h=r.horses.find(x=>x.horseId===id);
-  if(!h)return esc(id);return h.no!=null?h.no+'番 '+esc(h.name):esc(h.name)+'（馬番未確定）';};
- const pats=result.patterns.map(p=>{
-  if(!p.selections)return '<div class=pat><b>'+p.cap+'点以内</b> <span class=badge>推奨保留</span><p class=sub>'+esc(p.reason||'')+'</p></div>';
-  const hl=cwW5Budget===p.cap;
-  return '<div class="pat'+(hl?' hl':'')+'" role=button tabindex=0 aria-pressed="'+hl+'" title="このパターンを選択" style="cursor:pointer" onclick="cwW5SetBudget('+p.cap+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cwW5SetBudget('+p.cap+')}"><b>'+(p.cap===1?'1点':p.cap+'点以内')+'</b> '+(hl?'<span class=badge>選択中</span> ':'<small>押すと自動選択</small> ')
-   +p.points+'点（'+p.costYen.toLocaleString('ja-JP')+'円） '+p.counts.join('×')
-   +(result.highlightCap===p.cap?' <span class=badge>予算内の参考候補</span>':'')
-   +'<br><small>比較指数 '+Number(p.comparativeIndex.toFixed(4))+'（的中確率ではありません）'
-   +(p.manualIncluded?'／手動レースは比較指数に確率寄与なし':'')+'</small>'
-   +p.selections.map((s,i)=>{const r=rr[i];
-     return '<div class=leg>第'+(i+1)+'競走 '+esc(r.venue)+r.no+'R '
-      +(s.manual?'<small>自動選択</small>':'<small>信頼度★'+s.stars+'（'+s.trust+'）'
-        +(s.lowSample?'・小標本':'')
-        +(s.boundaryGap!=null?'・境界点差'+s.boundaryGap:'')+'</small>')
-      +'<br>'+s.ids.map(id=>horseLabel(r,id)).join('／')+'</div>';}).join('')
-   +'</div>';}).join('');
- const warns=(result.warnings||[]).length
-  ?'<p class=sub>注意：'+result.warnings.map(esc).join('／')+'</p>':'';
- const sel=cwW5Budget!=null?result.patterns.find(p=>p.cap===cwW5Budget&&p.selections):null;
- const summary=sel?'<div class=pat hl><b>選択中：'+(sel.cap===1?'1点':sel.cap+'点以内')+'パターン</b><br>'
-  +sel.points+'点（'+sel.costYen.toLocaleString('ja-JP')+'円）／候補頭数 '+sel.counts.join('×')
-  +sel.selections.map((x,i)=>'<div class=leg>第'+(i+1)+'競走 '+esc(rr[i].venue)+rr[i].no+'R：'
-    +x.ids.map(id=>horseLabel(rr[i],id)).join('／')+'</div>').join('')+'</div>'
-  :(cwW5Budget!=null?'<p class=sub>選択したパターンは生成保留です。</p>':'<p class=sub>パターンを押すと、候補馬が自動で選ばれて点数が計算されます。</p>');
- return head+'<p>'+badge+'</p>'+summary+pats+warns
-  +'<p class=sub>データ版：'+esc(CW.version)+'／生成器 '+esc(result.version)
-  +'／取消・除外は候補から除外。発走前・発売締切前のみ再生成し、結果後の遡及更新はしません。</p></section>';
+ return {rr,legs,result};
 }
+window.cwW5Apply=function(cap){
+ cwW5Budget=cap;cwW5NoteDate=win5Set().date;
+ const g=cwW5Generate();
+ const p=g&&g.result.patterns.find(x=>x.cap===cap&&x.selections);
+ if(!p){
+  cwW5Note=cap+'点以内パターンは生成保留です（手動選択の頭数と上限が合いません）。選択は変更していません。';
+  draw();return;
+ }
+ p.selections.forEach((s,i)=>{
+  if(g.legs[i].manualPending)return; // 手動競走は選択を残す（自動で選ばない）
+  win5Selected.set(g.rr[i].id,new Set(s.ids));
+ });
+ w5Save();
+ const {counts,points}=win5Totals();
+ const pending=g.legs.map((l,i)=>l.manualPending
+  ?'第'+(i+1)+'競走（'+g.rr[i].venue+g.rr[i].no+'R）は'+l.reason+'です。下の小ボックスで選んでください':null).filter(Boolean);
+ cwW5Note=cap+'点以内パターンで自動選択しました。候補頭数 '+counts.join('×')
+  +'／'+points.toLocaleString('ja-JP')+'点（'+(points*100).toLocaleString('ja-JP')+'円）'
+  +(pending.length?'。'+pending.join('。')+'。':'。');
+ draw();
+};
+window.cwW5SetBudget=window.cwW5Apply;
 window.cwFreezeWin5=function(cutoffAt){
  const cand=window.cwW5Candidate;if(!cand)return {ok:false,reason:'候補未生成のため固定不可'};
  const now=new Date();
@@ -383,8 +353,25 @@ window.cwFreezeWin5=function(cutoffAt){
   return {ok:true,fixed}; // 共通Drive保存はtools/freeze_prestart.py --win5 で行う
  }catch(e){return {ok:false,reason:String(e)}}
 };
-// WIN5は信頼度別4パターンの自動選択を本表示とする（たかし指示 2026-12-26）。旧手動選択UIは廃止・削除。
-win5=function(){return '<p class=entry-notice>'+esc(win5Set().notice||'')+'</p>'+cwW5Panel()
- +'<p class=sub><a href="'+esc(win5Set().source||'https://www.jra.go.jp/keiba/')+'" target="_blank" rel="noopener">JRA対象レース出典</a>　実投票機能なし</p>';};
-
+// 以前のWIN5画面をそのまま使い、ボタンだけ4パターンに置き換える。
+const cwW5ChangeOld=win5Change;
+win5Change=function(leg,slot,on){cwW5ChangeOld(leg,slot,on);
+ const el=document.getElementById('cw-w5note');
+ if(el&&cwW5Budget!=null&&cwW5NoteDate===win5Set().date){
+  const {counts,points}=win5Totals();
+  cwW5Note=cwW5Budget+'点以内パターンで自動選択しました。候補頭数 '+counts.join('×')
+   +'／'+points.toLocaleString('ja-JP')+'点（'+(points*100).toLocaleString('ja-JP')+'円）。';
+  el.textContent=cwW5Note;
+ }};
+const cwWin5Old=win5;
+win5=function(){
+ cwW5Generate(); // 固定候補（cwW5Candidate）を最新化するだけ。選択は変更しない
+ let html=cwWin5Old();
+ const buttons='<p class=sub>信頼度と総合順位から候補頭数を自動配分します（混戦では6頭以上も可）。パターンを押すと馬が自動で選ばれて点数が計算されます。大きい型は小さい型の候補を含みます。比較指数は的中確率・期待値ではなく、的中率の保証はありません。自動購入しません。</p>'
+  +'<div class=pick>'+[1,30,100,500].map(n=>'<button type=button style="padding:3px 4px" class="'+(cwW5Budget===n?'on':'')+'" aria-pressed="'+(cwW5Budget===n)+'" onclick="cwW5Apply('+n+')">'+n+'点以内</button>').join('')+'</div>'
+  +(cwW5Note&&cwW5NoteDate===win5Set().date?'<p class=sub id=cw-w5note>'+esc(cwW5Note)+'</p>':'');
+ html=html.replace(/<p class=sub>市場評価HOLDを含むため一括候補は保留。手動選択のみ可能です。<\/p>/,'');
+ html=html.replace(/<p class=sub>参考候補：[^<]*<\/p><div class=pick>.*?<\/div>/,buttons);
+ return html;
+};
 draw();
