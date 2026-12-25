@@ -219,4 +219,89 @@ for(const q of CW.newcomerUpdates||[])applyNewcomerUpdate(q.updates,q.observedAt
 for(const q of CW.resultUpdates||[])applyResultUpdate(q.raceRx,q.results,q.observedAt);
 pre.filter(r=>r.raceType==='newcomer').forEach(r=>cwDebutReference(r));
 
+// WIN5信頼度別4パターン（別枠・研究参考）。既存手動選択・点数計算は維持し上書きしない。
+// 通常買い目4分類・正式配点は変更しない。的中率の保証なし、正式推奨はHOLD固定。
+let cwW5Budget=null;
+window.cwW5SetBudget=function(n){cwW5Budget=n;draw();};
+function cwW5Legs(){
+ const rr=win5Races();if(rr.some(r=>!r))return null;
+ return rr.map(r=>{
+  const active=r.horses.filter(h=>!h.status);
+  if(r.raceType!=='regular'){
+   const manualIds=active.filter(h=>w5Picked(r,h)).map(h=>h.horseId);
+   return {raceId:r.rx,type:r.raceType==='obstacle'?'obstacle':'manual',
+    activeIds:active.map(h=>h.horseId),manualIds,
+    manualCounts:[1,1,2,2].map(n=>Math.min(n,Math.max(1,manualIds.length)))};
+  }
+  const op=r.opReference||{};
+  const ranked=(op.order||[]).filter(id=>active.some(h=>h.horseId===id))
+   .map(id=>({id,score:op.sourceScores?op.sourceScores[id]:null}));
+  return {raceId:r.rx,type:'regular',activeIds:active.map(h=>h.horseId),
+   stars:op.stars,trust:op.trust,ranked};
+ });
+}
+function cwW5Panel(){
+ const rr=win5Races(),legs=cwW5Legs();
+ const head='<section id=cw-w5panel class=cw-w5><style>'
+  +'.cw-w5{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:10px}'
+  +'.cw-w5 h3{margin:0 0 6px;font-size:15px}.cw-w5 .budget{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}'
+  +'.cw-w5 .budget button{border:1px solid var(--line);border-radius:6px;padding:6px 10px}'
+  +'.cw-w5 .budget button.on{background:#dbeafe}'
+  +'.cw-w5 .pat{border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}'
+  +'.cw-w5 .pat.hl{background:#eff6ff;border-color:#93c5fd}'
+  +'.cw-w5 .badge{display:inline-block;background:#dbeafe;border-radius:6px;padding:2px 8px;font-size:12px}'
+  +'.cw-w5 .leg{font-size:13px;margin:4px 0;overflow-wrap:anywhere}'
+  +'.cw-w5 small{color:var(--ink2)}</style>'
+  +'<h3>WIN5信頼度別4パターン（研究参考・別枠）</h3>'
+  +'<p class=sub>信頼度と総合順位から候補頭数を自動配分（混戦では6頭以上も可）。大きい型は小さい型の候補を含みます。比較指数は的中確率・期待値ではなく、的中率の保証はありません。既存の手動選択は上書きしません。</p>'
+  +'<div class=budget><span class=sub>予算上限：</span>'
+  +[1,30,100,500].map(n=>'<button type=button class="'+(cwW5Budget===n?'on':'')+'" onclick="cwW5SetBudget('+n+')">'+n+'点以内</button>').join('')
+  +'</div>';
+ if(!legs||typeof KingWin5Reference==='undefined')
+  return head+'<p class=sub>対象レース未接続のため推奨保留。</p></section>';
+ const targetVerified=/公式確認済/.test(win5Set().notice||'');
+ const now=Date.now();
+ const prestartVerified=rr.every(r=>r.raceType!=='regular'||r.horses.filter(h=>!h.status).every(h=>h.op&&h.op.marketEvidence))
+  &&rr.every(r=>now<new Date(r.date+'T'+r.time+':00+09:00').getTime());
+ const result=KingWin5Reference.generate(legs,{targetListVerified:targetVerified,
+  prestartEvidenceVerified:prestartVerified,maxPoints:cwW5Budget||undefined});
+ // 研究用固定候補を保存（版・日時・予算・証跡状態つき）
+ window.cwW5Fixed={savedAt:new Date().toISOString(),date:win5Set().date,version:CW.version,
+  generator:result.version,budget:cwW5Budget,targetVerified,prestartVerified,result};
+ try{localStorage.setItem('win5ConfidenceFixed_'+win5Set().date,JSON.stringify(window.cwW5Fixed));}catch(e){}
+ if(result.status==='HOLD'||!result.patterns.length)
+  return head+'<p><span class=badge>推奨保留</span></p><p class=sub>'+esc(result.reason||'生成保留')
+   +'。障害など別体系レースは上の手動選択で候補を選ぶと4パターンを生成します（手動未選択の間は推奨保留）。</p></section>';
+ const badge=result.highlightCap!=null
+  ?'<span class=badge>予算内の参考候補：'+result.highlightCap+'点以内</span>'
+  :'<span class=badge>推奨保留</span>'+(cwW5Budget==null?'<small> 予算上限を選ぶと予算内の参考候補を強調します</small>':'');
+ const horseLabel=(r,id)=>{const h=r.horses.find(x=>x.horseId===id);
+  if(!h)return esc(id);return h.no!=null?h.no+'番 '+esc(h.name):esc(h.name)+'（馬番未確定）';};
+ const pats=result.patterns.map(p=>{
+  if(!p.selections)return '<div class=pat><b>'+p.cap+'点以内</b> <span class=badge>推奨保留</span><p class=sub>'+esc(p.reason||'')+'</p></div>';
+  const hl=result.highlightCap===p.cap;
+  return '<div class="pat'+(hl?' hl':'')+'"><b>'+(p.cap===1?'1点':p.cap+'点以内')+'</b> '
+   +p.points+'点（'+p.costYen.toLocaleString('ja-JP')+'円） '+p.counts.join('×')
+   +(hl?' <span class=badge>予算内の参考候補</span>':'')
+   +'<br><small>比較指数 '+Number(p.comparativeIndex.toFixed(4))+'（的中確率ではありません）'
+   +(p.manualIncluded?'／手動レースは比較指数に確率寄与なし':'')+'</small>'
+   +p.selections.map((s,i)=>{const r=rr[i];
+     return '<div class=leg>第'+(i+1)+'競走 '+esc(r.venue)+r.no+'R '
+      +(s.manual?'<small>手動選択</small>':'<small>信頼度★'+s.stars+'（'+s.trust+'）'
+        +(s.lowSample?'・小標本':'')
+        +(s.boundaryGap!=null?'・境界点差'+s.boundaryGap:'')+'</small>')
+      +'<br>'+s.ids.map(id=>horseLabel(r,id)).join('／')+'</div>';}).join('')
+   +'</div>';}).join('');
+ const warns=(result.warnings||[]).length
+  ?'<p class=sub>注意：'+result.warnings.map(esc).join('／')+'</p>':'';
+ return head+'<p>'+badge+'</p>'+pats+warns
+  +'<p class=sub>データ版：'+esc(CW.version)+'／生成器 '+esc(result.version)
+  +'／取消・除外は候補から除外。発走前・発売締切前のみ再生成し、結果後の遡及更新はしません。</p></section>';
+}
+const cwWin5Orig=win5;
+win5=function(){return cwWin5Orig()+cwW5Panel();};
+const cwWin5ChangeOrig=win5Change;
+win5Change=function(leg,slot,on){cwWin5ChangeOrig(leg,slot,on);
+ const el=document.getElementById('cw-w5panel');if(el)el.outerHTML=cwW5Panel();};
+
 draw();
