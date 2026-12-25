@@ -1,6 +1,6 @@
 // Display-only data snapshot. No scoring, no executable research logic.
 const styles=['逃げ','先行','中団','差し','追込'],plans=['的中重視','バランス','高配当','一撃']
-const pre=[],reviews={},results={},summaries={},analysis=[{},{}],currentReviews={}
+let pre=[];const reviews={},results={},summaries={},analysis=[{},{}],currentReviews={}
 const audit={version:'20261217-thu-display.1',at:'2026-12-17 19:45 JST',source:'JRA木曜取得出馬表'}
 const days=['2026-12-19','2026-12-20']
 const venues=['中山','中京','阪神']

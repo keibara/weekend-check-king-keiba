@@ -100,6 +100,7 @@
   if(v!==t)el.textContent=v;
  }
  function refresh(){
+  if(window.kingCurrentWeekActive)return;
   document.querySelectorAll('.horse > .score-review').forEach(reviewText);
   document.querySelectorAll('.sd-table td button[data-sd="review"]').forEach(el=>{
    for(const n of el.childNodes){if(n.nodeType!==3)continue;const t=n.textContent.trim(),m=t.match(/^(?:旧\s*)?[（(]?([+−-]?\d+(?:\.\d+)?)[）)]?$/);if(!m)continue;

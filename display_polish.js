@@ -22,7 +22,7 @@
    const up=String(kind).includes('好転')||label.includes('好転'),down=String(kind).includes('悪転')||label.includes('悪転');
    const e=document.createElement('span');e.className='feature-chip'+(up?' feature-up':down?' feature-down':'');
    e.textContent=up?'▲':down?'▼':Array.from(label).slice(0,4).join('');
-   e.title=label;e.setAttribute('aria-label',label);return [e];
+   e.title=h?.op?'特徴候補（無配点） '+label:label;e.setAttribute('aria-label',e.title);return [e];
   });
  }
  function refresh(){
@@ -32,8 +32,8 @@
    let rev=el.querySelector(':scope > .rev');
    if(!rev&&box){rev=document.createElement('small');rev.className='rev';rev.style.cssText=box.style.cssText;rev.textContent='―';el.append(rev)}
    const cells=Array.from(el.children).filter(x=>x.matches('span')&&!x.matches('.box,.bar,.debut-parts'));
-   cells.slice(0,4).forEach((x,i)=>{x.classList.add('score-cell','score-'+['ability','condition','review','market'][i]);numeric(x,i===0)});
-   const total=el.querySelector(':scope > em');if(total)numeric(total,true);
+   cells.slice(0,4).forEach((x,i)=>{x.classList.add('score-cell','score-'+['ability','condition','review','market'][i]);if(!el.dataset.currentWeek)numeric(x,i===0)});
+   const total=el.querySelector(':scope > em');if(total&&!el.dataset.currentWeek)numeric(total,true);
    if(!box)return;
    const tail=document.createElement('span');tail.className='frame-tail';tail.style.cssText=(rev||box).style.cssText;tail.setAttribute('aria-label','特徴行');
    const line=document.createElement('span');line.className='feature-line';
@@ -56,6 +56,7 @@
    const n=el.textContent.match(/\d+/);if(n)tone(el,+n[0]);
   });
   document.querySelectorAll('.sd-table td button, .sd-row > span').forEach(el=>{
+   if(window.kingCurrentWeekActive)return;
    for(const n of el.childNodes){
     if(n.nodeType!==3)continue;
     const t=n.textContent.trim(),m=t.match(/^旧\s*[（(]?([+−-]?\d+(?:\.\d+)?)[）)]?$/);
