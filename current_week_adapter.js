@@ -90,9 +90,11 @@ sortRows=function(i,k,d){cwSort(i,k,d);const r=races[i],root=document.getElement
    return m?r.horses.find(x=>x.slot===Number(m[1])):null};
   rows.forEach(btn=>{const h=horseOf(btn);if(!h||!Number.isFinite(cwRefAbility(h)))return;
    const ab=btn.querySelector('.ab');
-   if(ab)ab.innerHTML=Number(cwRefAbility(h).toFixed(2))+'<small style="display:block;font-size:.55em;white-space:nowrap">地方参考</small>';
+   if(ab){ab.style.flexDirection='column';ab.style.lineHeight='1.05';
+    ab.innerHTML='<span>'+cwRefAbility(h).toFixed(1)+'</span><small style="display:block;font-size:8px;font-weight:700;letter-spacing:-.05em;white-space:nowrap">地方参考</small>';}
    const em=btn.querySelector('em');
-   if(em)em.innerHTML=Number(h.op.referenceTotal.toFixed(2))+'<small style="display:block;font-size:.55em;white-space:nowrap">地方参考'+(h.op.referenceRank?'・'+h.op.referenceRank+'位':'')+'</small>';});
+   if(em){em.style.flexDirection='column';em.style.lineHeight='1.05';
+    em.innerHTML='<span>'+h.op.referenceTotal.toFixed(1)+'</span><small style="display:block;font-size:8px;font-weight:700;letter-spacing:-.05em;white-space:nowrap">地方参考'+(h.op.referenceRank?'・'+h.op.referenceRank+'位':'')+'</small>';}});
   if(k===0||k===4){
    const val=h=>k===0?(Number.isFinite(cwRefAbility(h))?cwRefAbility(h):h.scores[0]):cwRefTotal(h);
    const sorted=rows.sort((x,y)=>{const a=horseOf(x),b=horseOf(y);if(!a||!b)return 0;
