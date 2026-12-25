@@ -262,57 +262,44 @@ dlg.innerHTML='<div class="flex dt-head">'+box(h)+'<h2 class=dt-name>'+esc(h.nam
 openHorseDetail(dlg);requestAnimationFrame(()=>{if(dlg.open)dlg.scrollTop=0})
 }
 const metrics=(keys,data={})=>join(keys.split(' '),k=>row(k,data[k]))
-// HQ22: HQ08 fixed four-ticket recipe and approved reference matrix. No actual purchase.
-const BET_PATTERN_VERSION='HQ27-variable-v1';
+// 買い目新方式（たかし承認 2026-12-25）：判定順D→A→B→C。旧パターンは削除。上限3/8/20/60厳守、発走前固定・結果後変更禁止。
+const BET_PATTERN_VERSION='DABC-v1';
 const BET_CAP={'的中重視':3,'バランス':8,'高配当':20,'一撃':60};
-const BET_MATRIX={
- 5:['的中重視','的中重視','バランス','バランス','高配当'],
- 4:['的中重視','的中重視','バランス','高配当','高配当'],
- 3:['バランス','バランス','バランス','高配当','高配当'],
- 2:['見送り','見送り','高配当','高配当','一撃'],
- 1:['見送り','見送り','見送り','一撃','一撃']
-};
 function betProduct(...sets){let a=[[]];for(const set of sets)a=a.flatMap(row=>set.filter(id=>!row.includes(id)).map(id=>[...row,id]));return a}
 function betCombinations(a,n){if(n===0)return [[]];return a.flatMap((id,i)=>betCombinations(a.slice(i+1),n-1).map(rest=>[id,...rest]))}
 function betGroup(type,method,combos,extra={}){const ordered=['馬単','三連単'].includes(type),seen=new Set(),out=[];for(const c of combos){if(new Set(c).size!==c.length)continue;const key=(ordered?c:[...c].sort()).join('|');if(!seen.has(key)){seen.add(key);out.push(c)}}return {type,method,ordered,combos:out,...extra}}
-function betTier(q){return q.stars>=4&&q.absoluteFlames<=2?'絞り':q.absoluteFlames>=4?'混戦':'標準'}
-function shotVariants(h,t){
- const [a,b]=h,one=h.slice(0,1),two=h.slice(0,2),three=h.slice(0,3),four=h.slice(0,4),five=h.slice(0,5),six=h.slice(0,6),n=({'絞り':3,'標準':4,'混戦':5})[t];
- const fixedOpp=h.slice(1,({'絞り':3,'標準':4,'混戦':5})[t]),opp=h.slice(1,n+1),opp2=h.slice(2,n+1),box=h.slice(0,t==='絞り'?3:4);
- const make=(method,combos,extra={})=>betGroup('三連単',method,combos,extra);
- return [
- make('1着固定ながし',betProduct(one,fixedOpp,fixedOpp)),
- make('1頭軸マルチ',betCombinations(opp,2).flatMap(x=>betProduct([a,...x],[a,...x],[a,...x])),{multiAxes:[a],opponents:opp}),
- make('2頭軸マルチ',opp2.flatMap(x=>betProduct([a,b,x],[a,b,x],[a,b,x])),{multiAxes:[a,b],opponents:opp2}),
- make('BOX',betProduct(box,box,box),{boxHorses:box}),
- make('フォーメーション',t==='絞り'?betProduct(one,h.slice(1,3),h.slice(1,4)):t==='標準'?betProduct(two,four,five):betProduct(three,five,six))
- ];
+function betType(q,h){
+ const scores=h.map(id=>q.sourceScores?.[id]);
+ const gap=q.gap??(scores[0]!=null&&scores[1]!=null?scores[0]-scores[1]:null);
+ const oppGap=scores[1]!=null&&scores[5]!=null?scores[1]-scores[5]:null;
+ if(gap==null||oppGap==null)return {type:null,gap,oppGap};
+ if(q.stars<=2||q.absoluteFlames>=4||gap<1)return {type:'D',gap,oppGap};
+ if(q.stars>=3&&q.absoluteFlames<=2&&gap>=2&&oppGap>5)return {type:'A',gap,oppGap};
+ if(gap>=2)return {type:'B',gap,oppGap};
+ return {type:'C',gap,oppGap};
 }
 function makeBetPatterns(q){
  if(!q||!Number.isInteger(q.stars)||!Number.isInteger(q.absoluteFlames))return null;
- const h=q.order.filter(id=>!['消','消し'].includes(q.newHorses?.[id]?.mark));if(h.length<4||new Set(h).size!==h.length)return null;
- const t=betTier(q),[a,b,c,d]=h,one=h.slice(0,1),two=h.slice(0,2),three=h.slice(0,3),four=h.slice(0,4),six=h.slice(0,6);
- const g=betGroup;let hit,bal,high;
- if(t==='絞り'){
- hit=[g('複勝','通常',[[a]]),g('ワイド','通常',[[a,b]])];
- bal=[g('単勝','通常',[[a]]),g('馬連','1頭軸ながし',[[a,b],[a,c]])];
- high=[g('馬単','1着固定ながし',[[a,b],[a,c]]),g('三連複','2頭軸ながし',betProduct(one,[b],h.slice(2,5)))];
- }else if(t==='標準'){
- hit=[g('複勝','通常',[[a]]),g('ワイド','1頭軸ながし',[[a,b],[a,c]])];
- bal=[g('単勝','通常',[[a],[b]]),g('馬連','1頭軸ながし',[[a,b],[a,c],[a,d]]),g('馬連','通常',[[b,c]])];
- high=[g('馬単','フォーメーション',betProduct(two,three)),g('三連複','1頭軸ながし',betCombinations(h.slice(1,5),2).map(x=>[a,...x]))];
- }else{
- hit=[g('複勝','通常',[[a],[b]]),g('ワイド','通常',[[a,b]])];
- bal=[g('単勝','通常',[[a],[b]]),g('馬連','BOX',betCombinations(four,2),{boxHorses:four})];
- high=[g('馬単','フォーメーション',betProduct(two,three)),g('三連複','フォーメーション',betProduct(two,six,six))];
- }
- const variants=shotVariants(h,t),plans=[hit,bal,high,[variants[4]]].map((groups,i)=>{const name=Object.keys(BET_CAP)[i],keys=groups.flatMap(x=>x.combos.map(c=>x.type+'|'+(x.ordered?c:[...c].sort()).join('|')));return {name,cap:BET_CAP[name],groups,points:keys.length,valid:keys.length<=BET_CAP[name]&&new Set(keys).size===keys.length}});
- if(plans.some(p=>!p.valid)||variants.some(g=>g.combos.length>BET_CAP['一撃']))return null;
- const candidate=BET_MATRIX[q.stars]?.[q.absoluteFlames-1]??'保留';
- return {version:BET_PATTERN_VERSION,tier:t,plans,variants,candidate,display:q.new?'保留':candidate,final:'HOLD',holdReason:q.new?'NEWBORN_FORMAL_GRADE_MISSING':'ODDS_AND_RACE_CHANGE_UNVERIFIED'};
+ const h=q.order.filter(id=>!['消','消し'].includes(q.newHorses?.[id]?.mark));if(h.length<7||new Set(h).size!==h.length)return null;
+ const {type,gap,oppGap}=betType(q,h);if(!type)return null;
+ const [a]=h,three=h.slice(0,3),four=h.slice(0,4),six=h.slice(0,6),seven=h.slice(0,7);
+ const g=betGroup;
+ const wideBox=[g('ワイド','上位3頭BOX',betCombinations(three,2),{boxHorses:three})];
+ const wideAxis=[g('ワイド','1位軸ながし',h.slice(1,4).map(x=>[a,x]))];
+ const umarenBox=[g('馬連','上位4頭BOX',betCombinations(four,2),{boxHorses:four})];
+ const sanrenAxis=[g('三連複','1位軸ながし',betCombinations(h.slice(1,7),2).map(x=>[a,...x]))];
+ const sanrenBox=[g('三連複','上位6頭BOX',betCombinations(six,3),{boxHorses:six})];
+ const shot=[g('三連単','1・2位1着候補フォーメーション',betProduct(h.slice(0,2),seven,seven))];
+ const byType={
+  D:[wideBox,[],[],[]],
+  A:[wideAxis,umarenBox,sanrenAxis,shot],
+  B:[wideBox,umarenBox,sanrenBox,shot],
+  C:[wideBox,umarenBox,sanrenBox,[]]
+ };
+ const plans=byType[type].map((groups,i)=>{const name=Object.keys(BET_CAP)[i],keys=groups.flatMap(x=>x.combos.map(c=>x.type+'|'+(x.ordered?c:[...c].sort()).join('|')));return {name,cap:BET_CAP[name],groups,points:keys.length,valid:keys.length<=BET_CAP[name]&&new Set(keys).size===keys.length}});
+ if(plans.some(p=>!p.valid))return null;
+ return {version:BET_PATTERN_VERSION,type,gap,oppGap,plans,display:type,final:'HOLD',holdReason:q.new?'NEWBORN_FORMAL_GRADE_MISSING':'ODDS_AND_RACE_CHANGE_UNVERIFIED'};
 }
-// Formation projection: only use a compact grid when its Cartesian expansion
-// (excluding duplicate horses, deduplicating unordered tickets) is identical.
 function compactBetRows(g){
  if(!g.combos.length)return null;
  const arity=g.combos[0].length;
@@ -342,23 +329,17 @@ function renderBetGroup(r,g){
  else rows=compactBetRows(g);
  return '<div class=bp-group><div class=bp-ghead><b>'+esc(g.type)+'</b><span>'+esc(g.method)+'</span><b>'+g.combos.length+'点</b></div>'+(rows?'<div class=bp-formation>'+rows.map(row=>'<div class=bp-frow><span class=bp-role>'+esc(row.label)+'</span><div class=bp-horses>'+row.horses.map(chip).join('')+'</div></div>').join('')+'</div>':'<div class=bp-combos>'+g.combos.map(c=>combo(c,g.ordered)).join('')+'</div>')+'</div>';
 }
-function changeShotVariant(el){
- const r=pre.find(x=>x.id===el.dataset.raceId),trial=r&&makeBetPatterns(referenceFor(r)),g=trial?.variants[Number(el.value)],p=el.closest('.bp-plan');
- if(!g||!p)return;
- p.querySelector('.bp-shot-content').innerHTML=renderBetGroup(r,g);
- p.querySelector('.bp-summary').textContent='三連単 '+g.method;
- p.querySelector('.bp-total').textContent=g.combos.length+' / 60点';
-}
 function refPlan(r){
  if(typeof marketHold==='function'&&marketHold(r))return '<p class=sub>買い目保留（市場評価HOLD・市場前参考順位のみ表示）</p>';
- const q=referenceFor(r),trial=staleScratch(r)?null:makeBetPatterns(q);if(!trial)return '<p class=sub>参考順位不足のため生成保留</p>';
+ const q=referenceFor(r),trial=staleScratch(r)?null:makeBetPatterns(q);if(!trial)return '<p class=sub>参考順位不足のため生成保留（最終推奨HOLD）</p>';
  const ids=new Set(r.horses.filter(h=>!h.status).map(h=>h.horseId));
- if([...trial.plans.flatMap(p=>p.groups),...trial.variants].some(g=>g.combos.some(c=>c.some(id=>!ids.has(id)))))return '<p class=sub>出走馬照合不一致のため保留</p>';
- const plan=p=>{const selected=trial.display===p.name,shot=p.name==='一撃',g=p.groups[0];
- const body=shot?'<label class=bp-method-label>買い方（参考比較）<select class=bp-method-select data-race-id="'+esc(r.id)+'" onchange="changeShotVariant(this)">'+trial.variants.map((v,i)=>'<option value="'+i+'"'+(i===4?' selected':'')+'>'+esc(v.method)+'　'+v.combos.length+'点</option>').join('')+'</select></label><div class=bp-shot-content>'+renderBetGroup(r,g)+'</div>':p.groups.map(g=>renderBetGroup(r,g)).join('');
- return '<details class="bp-plan'+(selected?' bp-picked':'')+'"'+(selected?' open':'')+'><summary><span class=bp-name>'+esc(p.name)+(selected?'<span class=bp-badge>暫定推奨</span>':'')+'</span><span class=bp-summary>'+(shot?'三連単 '+esc(g.method):p.groups.map(g=>esc(g.type)+' '+g.combos.length+'点').join('・'))+'</span><b class=bp-total>'+p.points+' / '+p.cap+'点</b></summary><div class=bp-body>'+body+'</div></details>'};
- const reason=q.new?'新馬戦：正式等級未確定のため推奨保留（マトリクス候補：'+trial.candidate+'）':trial.display==='見送り'?'見送り候補（全パターンの仮想検証は継続）':'参考推奨：'+trial.display;
- return '<div class=bp-status><b>'+esc(reason)+'</b><small>参考構造：'+trial.tier+'型｜最終推奨：保留（オッズ・当日変更未確認）</small></div><div class=bp-list>'+trial.plans.map(plan).join('')+'</div><p class=bp-note>点数 / 上限点数。'+(marketApplied(r)?'市場反映後':'市場前')+'参考順位による可変試案。一撃は比較用に1方式だけ切替表示（正式選定は保留）。購入機能なし。馬番未確定は馬名表示。</p>';
+ if(trial.plans.flatMap(p=>p.groups).some(g=>g.combos.some(c=>c.some(id=>!ids.has(id)))))return '<p class=sub>出走馬照合不一致のため保留</p>';
+ const typeLabel={D:'D 大混戦（原則見送り）',A:'A 軸明確',B:'B 相手混戦',C:'C 上位拮抗'}[trial.type];
+ const plan=p=>{
+  const body=p.groups.length?p.groups.map(g=>renderBetGroup(r,g)).join(''):'<p class=sub>見送り</p>';
+  return '<details class="bp-plan" open><summary><span class=bp-name>'+esc(p.name)+'</span><span class=bp-summary>'+(p.groups.length?p.groups.map(g=>esc(g.type)+' '+g.combos.length+'点').join('・'):'見送り')+'</span><b class=bp-total>'+p.points+' / '+p.cap+'点</b></summary><div class=bp-body>'+body+'</div></details>'};
+ const reason=q.new?'新馬戦：別枠・最終推奨HOLD（'+typeLabel+'）':typeLabel;
+ return '<div class=bp-status><b>'+esc(reason)+'</b><small>判定D→A→B→C｜信頼'+q.stars+'・波乱'+q.absoluteFlames+'・首位差'+trial.gap.toFixed(2)+'・2-6位差'+trial.oppGap.toFixed(2)+'｜最終推奨：保留（オッズ・当日変更未確認）</small></div><div class=bp-list>'+trial.plans.map(plan).join('')+'</div><p class=bp-note>点数 / 上限点数。'+(marketApplied(r)?'市場反映後':'市場前')+'順位による新方式（発走前固定・結果後変更禁止）。購入機能なし。馬番未確定は馬名表示。</p>';
 }
 
 function bets(){
