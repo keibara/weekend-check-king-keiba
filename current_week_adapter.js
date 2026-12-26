@@ -371,7 +371,7 @@ window.cwResultPanel=function(r){
   '<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 4px;border-bottom:1px solid #e3e8f0">'
   +'<span><b>'+esc(p.type)+'</b> '+esc(p.combination)+(p.popularity==null?'':' <small style="color:#52637a">'+esc(p.popularity)+'人気</small>')+'</span>'
   +'<b>'+(p.yen==null?'返還対象':yen(p.yen))+'</b></div>').join('');
- return '<details class=cw-result open style="margin:8px 0;border:1px solid #c9d4e4;border-radius:8px;padding:6px 8px">'
+ return '<details class=cw-result style="margin:8px 0;border:1px solid #c9d4e4;border-radius:8px;padding:6px 8px">'
   +'<summary style="font-weight:700">確定結果・払戻（JRA公式）</summary>'
   +'<p class=sub>'+esc(res.observedAt||'')+'｜表示専用。発走前評価・印・買い目は変更しません。'
   +(res.sourceUrl?' <a href="'+esc(res.sourceUrl)+'" target="_blank" rel="noopener">JRA公式結果</a>':'')+'</p>'
