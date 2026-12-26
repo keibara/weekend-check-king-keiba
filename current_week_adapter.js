@@ -132,15 +132,19 @@ const CW_TERM_HELP={
  '内外の有利不利':'コースの内側と外側、どちらを通った馬が好走しているかの傾向です。内が有利なら内枠や内を通れる馬、外が伸びる日なら外枠や外から差す馬の評価が上がります。枠順の評価が変わるため、馬場の荒れ具合と合わせて見ます。',
  '出走取消':'出走を取りやめた馬の情報です。頭数が減ると展開やペースが変わることがあります。買い目やWIN5の候補からは外し、購入済みの場合は返還の対象になります。',
  '騎手変更':'発表後に騎手が替わった馬の情報です。乗り替わりで評価が変わることがあり、減量騎手への変更では負担重量も変わります。印や買い目を決める前に確認します。',
- '更新時刻':'この開催情報を最後に更新した時刻です。古い時刻のままだと、その後の馬場状態の変化や出走取消が反映されていない可能性があります。発走前に最新の情報か確認します。'
+ '更新時刻':'この開催情報を最後に更新した時刻です。古い時刻のままだと、その後の馬場状態の変化や出走取消が反映されていない可能性があります。発走前に最新の情報か確認します。',
+ '時計':'当日の走破時計が標準より速いか遅いかの傾向です。時計がかかると（遅め）、スピードだけでは押し切れず、スタミナやパワーのある馬・差し馬が届きやすくなります。時計が速いと、前で運ぶ馬やスピードのある馬が残りやすくなります。過去走の時計を比べるときは、その日の傾向を差し引いて見ます。',
+ '脚質':'逃げ・先行・差しなど、どの脚質が好走しているかの傾向です。前残りの日は先行馬が有利で、差し馬は届きにくくなります。差しが届く日は、後ろからでも脚を使える馬の評価が上がります。次のレースの位置取りを考える材料になります。',
+ '内・外':'コースの内側と外側、どちらを通った馬が好走しているかの傾向です。内が有利なら内枠や内を通れる馬、外が伸びる日なら外枠や外から差す馬の評価が上がります。',
+ '出走取消・除外':'出走を取りやめた馬・除外された馬の情報です。頭数が減ると展開やペースが変わることがあります。買い目やWIN5の候補からは外し、購入済みの場合は返還の対象になります。'
 };
 window.cwTermHelp=function(btn){
- const box=btn.closest('.row')?.querySelector('.term-help-text');
+ const box=btn.closest('.row,.cw-trend-rowlabel,.cw-change-row')?.querySelector('.term-help-text')||btn.parentElement?.nextElementSibling;
  if(box){box.hidden=!box.hidden;btn.setAttribute('aria-expanded',String(!box.hidden));}
 };
 function cwAddTermHelp(){
- document.querySelectorAll('.row').forEach(r=>{
-  const label=r.querySelector('span');if(!label||r.dataset.termHelp)return;
+ document.querySelectorAll('.row,.cw-trend-rowlabel,.cw-change-row').forEach(r=>{
+  const label=r.classList.contains('cw-trend-rowlabel')?r:r.querySelector('span');if(!label||r.dataset.termHelp)return;
   const term=label.textContent.trim();const text=CW_TERM_HELP[term];if(!text)return;
   r.dataset.termHelp='1';
   const btn=document.createElement('button');btn.type='button';btn.className='term-help-btn';
@@ -149,7 +153,9 @@ function cwAddTermHelp(){
   btn.onclick=()=>cwTermHelp(btn);label.appendChild(btn);
   const box=document.createElement('div');box.className='term-help-text';box.hidden=true;
   box.style.cssText='flex-basis:100%;font-size:12px;color:#52637a;padding:4px 0 2px;line-height:1.5';
-  box.textContent=text;r.appendChild(box);r.style.flexWrap='wrap';
+  box.textContent=text;
+  if(r.classList.contains('cw-trend-rowlabel')){box.style.gridColumn='1/-1';r.after(box);}
+  else{r.appendChild(box);r.style.flexWrap='wrap';}
  });
 }
 // 馬場傾向UI（たかし承認モック 2026-12-26）：表示のみ。判定基準・元データ・評価点は変更しない。
