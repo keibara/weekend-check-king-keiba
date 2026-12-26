@@ -343,9 +343,49 @@ window.applyNewcomerUpdate=function(updates,observedAt){ // [{entryKey,parts,tot
    h.op.newcomerState='新馬専用評価v1.1接続済（'+observedAt+'）';n++;}}}
  pre.filter(r=>r.raceType==='newcomer').forEach(r=>cwDebutReference(r));
  draw();return {ok:true,updated:n,observedAt};};
-window.applyResultUpdate=function(raceRx,results,observedAt){ // 結果は発走前評価へ逆流させない
+window.applyResultUpdate=function(raceRx,results,observedAt,payouts,meta,sourceUrl){ // 結果は発走前評価へ逆流させない
  const r=pre.find(x=>x.rx===raceRx);if(!r)return {ok:false,reason:'race not found'};
- r.result={results,observedAt};draw();return {ok:true,race:r.venue+r.no+'R',observedAt};};
+ r.result={results,payouts:payouts||[],observedAt,meta:meta||null,sourceUrl:sourceUrl||null};
+ return {ok:true,race:r.venue+r.no+'R',observedAt};};
+// 確定結果・払戻パネル（表示専用。発走前評価・印・買い目は変更しない）
+window.cwResultPanel=function(r){
+ if(!r||!r.result||!r.result.results?.length)return '';
+ const res=r.result, yen=x=>x==null?'―':Number(x).toLocaleString('ja-JP')+'円';
+ const rows=res.results.map(x=>'<tr><td style="padding:2px 4px;text-align:center;font-weight:700">'+esc(x.finish)+'</td>'
+  +'<td style="padding:2px 4px;text-align:center">'+esc(x.frame??'―')+'枠'+esc(x.no)+'番</td>'
+  +'<td style="padding:2px 4px">'+esc(x.name)+'<br><small style="color:#52637a">'+esc(x.jockey||'')+'</small></td>'
+  +'<td style="padding:2px 4px;text-align:right">'+esc(x.time||'―')+(x.margin?'<br><small style="color:#52637a">'+esc(x.margin)+'</small>':'')+'</td>'
+  +'<td style="padding:2px 4px;text-align:right">'+(x.popularity==null?'―':esc(x.popularity)+'人気')+(x.odds==null?'':'<br><small style="color:#52637a">'+esc(x.odds)+'倍</small>')+'</td></tr>').join('');
+ const order=['単勝','複勝','枠連','馬連','ワイド','馬単','3連複','3連単','返還'];
+ const pays=order.flatMap(t=>res.payouts.filter(p=>p.type===t)).map(p=>
+  '<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 4px;border-bottom:1px solid #e3e8f0">'
+  +'<span><b>'+esc(p.type)+'</b> '+esc(p.combination)+(p.popularity==null?'':' <small style="color:#52637a">'+esc(p.popularity)+'人気</small>')+'</span>'
+  +'<b>'+(p.yen==null?'返還対象':yen(p.yen))+'</b></div>').join('');
+ return '<details class=cw-result open style="margin:8px 0;border:1px solid #c9d4e4;border-radius:8px;padding:6px 8px">'
+  +'<summary style="font-weight:700">確定結果・払戻（JRA公式）</summary>'
+  +'<p class=sub>'+esc(res.observedAt||'')+'｜表示専用。発走前評価・印・買い目は変更しません。'
+  +(res.sourceUrl?' <a href="'+esc(res.sourceUrl)+'" target="_blank" rel="noopener">JRA公式結果</a>':'')+'</p>'
+  +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'
+  +'<thead><tr><th style="padding:2px 4px">着順</th><th style="padding:2px 4px">枠・馬番</th><th style="padding:2px 4px;text-align:left">馬名</th><th style="padding:2px 4px;text-align:right">タイム</th><th style="padding:2px 4px;text-align:right">人気</th></tr></thead>'
+  +'<tbody>'+rows+'</tbody></table></div>'
+  +(pays?'<h4 style="margin:8px 0 4px">確定払戻</h4>'+pays:'')
+  +'</details>';
+};
+const cwListingOld=listing;
+listing=function(r,i){let html=cwListingOld(r,i);
+ if(r.result)html=html.replace('class="rchip elapsed"','class="rchip done" style="white-space:nowrap"')
+  .replace('aria-label="発走予定時刻経過・結果未接続"','aria-label="結果済"')
+  .replace('>時刻経過<','>結果済<');
+ return html;};
+const cwExpandOld=expand;
+expand=function(el,i){cwExpandOld(el,i);
+ const r=races[i];if(!r||!r.result||!el.lastElementChild||el.dataset.cwResult)return;
+ el.dataset.cwResult='1';
+ const d=document.createElement('div');d.innerHTML=cwResultPanel(r);
+ el.lastElementChild.append(d);};
+const cwBetsOld=bets;
+bets=function(){const html=cwBetsOld();const r=races[race];
+ return r&&r.result?html+cwResultPanel(r):html;};
 // 発走前固定: レース別スナショット（版・時刻・原票証跡・印・買い目型を含む）。
 // ブラウザ内保存＋JSON返却。共通Driveへの保存はtools/freeze_prestart.pyでレース別に行う。
 window.freezePrestart=function(raceRx,label){
@@ -373,7 +413,12 @@ pre.filter(r=>r.raceType==='regular').forEach(r=>cwRecompute(r)); // 市場前�
 for(const q of CW.marketUpdates||[])applyMarketUpdate(q.raceRx,q.odds,q.observedAt,q.meta);
 for(const q of CW.meetingUpdates||[])applyTrackUpdate(q.date,q.venue,q.values,q.observedAt,q.meta);
 for(const q of CW.newcomerUpdates||[])applyNewcomerUpdate(q.updates,q.observedAt);
-for(const q of CW.resultUpdates||[])applyResultUpdate(q.raceRx,q.results,q.observedAt);
+// 確定結果は別ファイル current_week_results.js から登録（発走前データ本体は変更しない）
+if(window.CURRENT_WEEK_RESULTS?.resultUpdates?.length){
+ CW.resultUpdates=(CW.resultUpdates||[]).concat(window.CURRENT_WEEK_RESULTS.resultUpdates);
+ CW.resultSatAt=window.CURRENT_WEEK_RESULTS.registeredAt||null;
+}
+for(const q of CW.resultUpdates||[])applyResultUpdate(q.raceRx,q.results,q.observedAt,q.payouts,q.meta,q.sourceUrl);
 pre.filter(r=>r.raceType==='newcomer').forEach(r=>cwDebutReference(r));
 
 // WIN5: 以前の画面スタイル（レース小ボックス2段4列・選択表示・点数計算）を維持し、
