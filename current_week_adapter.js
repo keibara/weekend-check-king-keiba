@@ -351,11 +351,21 @@ window.applyResultUpdate=function(raceRx,results,observedAt,payouts,meta,sourceU
 window.cwResultPanel=function(r){
  if(!r||!r.result||!r.result.results?.length)return '';
  const res=r.result, yen=x=>x==null?'―':Number(x).toLocaleString('ja-JP')+'円';
- const rows=res.results.map(x=>'<tr><td style="padding:2px 4px;text-align:center;font-weight:700">'+esc(x.finish)+'</td>'
-  +'<td style="padding:2px 4px;text-align:center">'+esc(x.frame??'―')+'枠'+esc(x.no)+'番</td>'
-  +'<td style="padding:2px 4px">'+esc(x.name)+'<br><small style="color:#52637a">'+esc(x.jockey||'')+'</small></td>'
-  +'<td style="padding:2px 4px;text-align:right">'+esc(x.time||'―')+(x.margin?'<br><small style="color:#52637a">'+esc(x.margin)+'</small>':'')+'</td>'
-  +'<td style="padding:2px 4px;text-align:right">'+(x.popularity==null?'―':esc(x.popularity)+'人気')+(x.odds==null?'':'<br><small style="color:#52637a">'+esc(x.odds)+'倍</small>')+'</td></tr>').join('');
+ // たかし指定形（2026-12-26）：着順・馬番・馬名・総合力・印。総合力・印は発走前評価の表示のみ。
+ const frameColor={1:['#ffffff','#111827'],2:['#111827','#ffffff'],3:['#dc2626','#ffffff'],4:['#2563eb','#ffffff'],5:['#facc15','#111827'],6:['#16a34a','#ffffff'],7:['#f97316','#ffffff'],8:['#f9a8d4','#111827']};
+ const finishColor={1:['#f7c948','#111827'],2:['#2563eb','#ffffff'],3:['#f97316','#ffffff']};
+ const totalOf=h=>{if(!h)return null;
+  if(Number.isFinite(cwRefAbility(h)))return h.op.referenceTotal;
+  if(r.raceType==='newcomer')return h.op.newcomer?.grandTotal??h.op.newcomer?.total??null;
+  return h.scores?.[4]??null};
+ const cell='border:1px solid #8fa3ba;padding:5px 6px';
+ const rows=res.results.map(x=>{const h=r.horses.find(y=>y.horseId===x.horseId)||r.horses.find(y=>y.no===x.no);
+   const fc=frameColor[x.frame]||['#ffffff','#111827'],pc=finishColor[x.finish]||['#ffffff','#111827'],tot=totalOf(h);
+   return '<tr><td style="'+cell+';text-align:center;font-weight:800;background:'+pc[0]+';color:'+pc[1]+'">'+esc(x.finish)+'</td>'
+  +'<td style="'+cell+';text-align:center;font-weight:800;background:'+fc[0]+';color:'+fc[1]+'">'+esc(x.no)+'</td>'
+  +'<td style="'+cell+';font-weight:700">'+esc(x.name)+'</td>'
+  +'<td style="'+cell+';text-align:right;font-weight:700">'+(Number.isFinite(tot)?tot.toFixed(1):'―')+'</td>'
+  +'<td style="'+cell+';text-align:center;font-weight:700">'+esc(h?cwDisplayMark(h):'―')+'</td></tr>'}).join('');
  const order=['単勝','複勝','枠連','馬連','ワイド','馬単','3連複','3連単','返還'];
  const pays=order.flatMap(t=>res.payouts.filter(p=>p.type===t)).map(p=>
   '<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 4px;border-bottom:1px solid #e3e8f0">'
@@ -365,8 +375,8 @@ window.cwResultPanel=function(r){
   +'<summary style="font-weight:700">確定結果・払戻（JRA公式）</summary>'
   +'<p class=sub>'+esc(res.observedAt||'')+'｜表示専用。発走前評価・印・買い目は変更しません。'
   +(res.sourceUrl?' <a href="'+esc(res.sourceUrl)+'" target="_blank" rel="noopener">JRA公式結果</a>':'')+'</p>'
-  +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'
-  +'<thead><tr><th style="padding:2px 4px">着順</th><th style="padding:2px 4px">枠・馬番</th><th style="padding:2px 4px;text-align:left">馬名</th><th style="padding:2px 4px;text-align:right">タイム</th><th style="padding:2px 4px;text-align:right">人気</th></tr></thead>'
+  +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">'
+  +'<thead><tr>'+['着順','馬番','馬名','総合力','印'].map((t,i)=>'<th style="border:1px solid #8fa3ba;padding:5px 6px;background:#e8eef5;'+(i===2?'text-align:left':i===3?'text-align:right':'text-align:center')+'">'+t+'</th>').join('')+'</tr></thead>'
   +'<tbody>'+rows+'</tbody></table></div>'
   +(pays?'<h4 style="margin:8px 0 4px">確定払戻</h4>'+pays:'')
   +'</details>';
