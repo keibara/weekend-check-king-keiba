@@ -152,8 +152,64 @@ function cwAddTermHelp(){
   box.textContent=text;r.appendChild(box);r.style.flexWrap='wrap';
  });
 }
+// 馬場傾向UI（たかし承認モック 2026-12-26）：表示のみ。判定基準・元データ・評価点は変更しない。
+function cwTrendParse(text,surface){
+ if(!text)return null;
+ const m=new RegExp(surface+'は(遅い|速い|前残り|差し|判定なし)(?:（([^）]*?)(\\d+)\\/(\\d+)R）)?').exec(text);
+ if(!m)return null;
+ return {label:m[1]==='遅い'?'遅め':m[1],basis:m[2]||'',num:m[3]?Number(m[3]):null,den:m[4]?Number(m[4]):null};
+}
+function cwTrendCell(t){
+ if(!t)return '<div class=cw-trend-cell><span class="cw-trend-label cw-trend-grey">未判定</span></div>';
+ const cls=t.label==='判定なし'?'cw-trend-grey':t.label==='遅め'||t.label==='差し'?'cw-trend-blue':'cw-trend-orange';
+ const bars=t.den?'<div class=cw-trend-bars>'+Array.from({length:t.den},(_,i)=>'<i class='+(i<t.num?'on':'')+'></i>').join('')+'</div>':'';
+ const basis=t.den?'<div class=cw-trend-basis>'+esc(t.basis+t.num+'/'+t.den+'R')+'</div>':'';
+ return '<div class=cw-trend-cell><span class="cw-trend-label '+cls+'">'+esc(t.label)+'</span>'+basis+bars+'</div>';
+}
+function cwTrendUI(){
+ if(page!==0)return;
+ const sec=[...document.querySelectorAll('main section')].find(s=>s.querySelector('h3')?.textContent==='馬場傾向・変更情報');
+ if(!sec)return;
+ const m=meetings.find(x=>x.date===days[day]&&x.venue===venues[v]);if(!m)return;
+ const ups=(CW.meetingUpdates||[]).filter(q=>q.date===m.date&&q.venue===m.venue);
+ const trendUp=[...ups].reverse().find(q=>q.values['時計傾向']||q.values['脚質傾向']);
+ const changeUp=[...ups].reverse().find(q=>q.values['出走取消']);
+ const hhmm=s=>s?s.slice(11,16):'';
+ const cell=(kind,surface)=>cwTrendCell(cwTrendParse(m[kind],surface));
+ const judged=[];
+ for(const surface of ['芝','ダート']){
+  const parts=[];
+  const time=cwTrendParse(m['時計傾向'],surface),style=cwTrendParse(m['脚質傾向'],surface);
+  if(time&&time.label==='遅め')parts.push('時計がかかる');
+  if(time&&time.label==='速い')parts.push('時計が速い');
+  if(style&&style.label==='前残り')parts.push('前残り');
+  if(style&&style.label==='差し')parts.push('差しが届く');
+  if(parts.length)judged.push(surface+'は'+parts.join('・')+'傾向');
+ }
+ const conclusion=judged.length?judged.join('<br>'):'傾向は未判定';
+ const detail=trendUp?esc(trendUp.meta?.source||'')+'<br>'+esc(m['時計傾向']||'')+'<br>'+esc(m['脚質傾向']||''):'当日の確定結果による集計待ち。翌日へ持ち越しません。';
+ const strip=s=>String(s||'').replace(/^\d{2}:\d{2}取得時点\s*/,'');
+ const changeTime=changeUp?(changeUp.meta?.slot||hhmm(changeUp.observedAt))+'取得時点':'未取得';
+ const cancel=changeUp?strip(changeUp.values['出走取消']):'未確認（以後未確認）';
+ const rider=changeUp?strip(changeUp.values['騎手変更']):'未確認（以後未確認）';
+ sec.outerHTML=
+ '<section class=cw-trend><div class=cw-trend-head><h3>馬場傾向</h3><span class=cw-trend-chip>参考・無配点</span></div>'
+ +'<p class=cw-trend-sub>'+esc(m.venue)+' '+esc(m.date.slice(5).replace('-','/'))+(trendUp?'　確定結果｜'+hhmm(trendUp.observedAt)+'更新':'　未判定（当日結果待ち）')+'</p>'
+ +'<div class=cw-trend-conclusion>'+conclusion+'</div>'
+ +'<div class=cw-trend-grid><div></div><div class="cw-trend-surface cw-trend-turf">芝</div><div class="cw-trend-surface cw-trend-dirt">ダート</div>'
+ +'<div class=cw-trend-rowlabel>時計</div>'+cell('時計傾向','芝')+cell('時計傾向','ダート')
+ +'<div class=cw-trend-rowlabel>脚質</div>'+cell('脚質傾向','芝')+cell('脚質傾向','ダート')
+ +'<div class=cw-trend-rowlabel>内・外</div>'+cwTrendCell(null)+cwTrendCell(null)
+ +'</div>'
+ +'<details class=cw-trend-detail><summary>JRA確定結果・参考集計　集計根拠を見る ›</summary><p>'+detail+'</p></details>'
+ +'</section>'
+ +'<section class=cw-trend><div class=cw-trend-head><h3>変更情報</h3><span class=cw-trend-chip>'+esc(changeTime)+'</span></div>'
+ +'<div class=cw-change-row><span>出走取消・除外</span><b>'+esc(cancel)+'</b></div>'
+ +'<div class=cw-change-row><span>騎手変更</span><b>'+esc(rider)+'</b></div>'
+ +'</section>';
+}
 const cwDraw=draw;
-draw=function(){cwDraw();cwAddTermHelp();const m=document.getElementById('mode');if(m)m.textContent=days.map(x=>x.slice(5).replace('-','/')).join('・');
+draw=function(){cwDraw();cwTrendUI();cwAddTermHelp();const m=document.getElementById('mode');if(m)m.textContent=days.map(x=>x.slice(5).replace('-','/')).join('・');
  document.querySelectorAll('details.entry-notice').forEach(e=>{const s=e.querySelector('summary'),p=e.querySelector('p');if(s)s.textContent='今週の運用評価';if(p)p.textContent=days.map(x=>x.slice(5).replace('-','/')).join('・')+' '+CW.version+'。能力・条件・回顧・バッジは運用データ。調教だけ参考点を条件内に含みます。回顧は監査済み119頭（前走のみ100%）＋保留185頭は保（0）表示・計算0、条件は12項目個別判定・C1原点×0.75（今週限り、条件保（0）133頭、馬場は全履歴プロフィール571頭接続・当日公式登録で再集計）、血統コース補助69頭・枠4頭を条件に反映、未回顧267頭は区別して点なし。暫定バッジは薄色表示・無配点。新馬117頭は専用評価v1.1接続済（動き・併せ・初戦調整方針は保留）＋市場点0〜+1.5を騎手の右に別枠表示（未登録時は保留、朝の市場登録で再計算）、馬場は当日登録で更新。予想印は3パターン（軸明確5頭・標準6頭・混戦7頭、出走頭数別上限あり）、貴史の注目馬は「注」を通常印と独立に併記。正式認定値は変更しません。';});
  if(typeof query!=='undefined'&&query){document.querySelectorAll('details.racefold').forEach((el,i)=>{const r=races[i];if(!r)return;const hit=r.horses.filter(h=>h.name.includes(query));if(hit.length){const sm=el.querySelector('summary');if(sm&&!sm.querySelector('.cw-search-hit')){const d=document.createElement('div');d.className='cw-search-hit';d.style.cssText='font-size:12px;color:#52637a;padding:2px 8px';d.textContent='該当馬：'+hit.map(h=>(h.no??'―')+' '+h.name+' '+cwDisplayMark(h)).join('／');sm.append(d);}}});}
 };
