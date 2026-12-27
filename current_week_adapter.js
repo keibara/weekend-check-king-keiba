@@ -125,9 +125,9 @@ const CW_TERM_HELP={
  '天候':'開催当日の天気です。雨が降り続けると芝の含水率が上がって稍重・重へ変わり、時計がかかる馬場になりやすくなります。ダートは逆に水分で締まって時計が速くなることがあります。発走前に馬場状態の変化と合わせて確認します。',
  '芝':'芝コースの馬場状態です。良は時計が速く、スピードのある馬や前で運ぶ馬が残りやすい傾向です。稍重・重・不良になるほど時計がかかり、スタミナやパワーのある馬、差し馬が届きやすくなります。開催が進んで内側が荒れると、外を通る馬が伸びることもあります。',
  'ダート':'ダートコースの馬場状態です。良は砂が乾いて時計がかかりやすく、稍重・重になると水分で砂が締まって脚抜きが良くなり、時計が速くなって前が残りやすい傾向です。',
- 'クッション値':'芝の硬さを示すJRA公表の数値で、大きいほど硬く、小さいほど柔らかい馬場です。硬いと反発が強く時計が速くなり、スピードのある馬や前で運ぶ馬が残りやすくなります。柔らかいと時計がかかり、スタミナやパワーのある馬、差し馬が届きやすくなります。',
- '芝含水率':'芝コースの土に含まれる水分の割合（％）です。高いほど湿って時計がかかり、スタミナやパワーが問われやすくなります。低いほど乾いて硬くなり、時計が速くなりやすい傾向です。クッション値と合わせて芝の状態を判断します。',
- 'ダート含水率':'ダートコースの砂に含まれる水分の割合（％）です。高いほど砂が締まって脚抜きが良くなり、時計が速くなって前が残りやすくなります。低いほど乾いて時計がかかり、前が苦しくなって差しが届きやすくなります。',
+ 'クッション値':'芝の硬さを示すJRA公表の数値です。目安は12以上＝硬め、10〜12＝やや硬め、8〜10＝標準、7〜8＝やや軟らかめ、7以下＝軟らかめ。硬いと反発が強く時計が速くなり、スピードのある馬や前で運ぶ馬が残りやすくなります。柔らかいと時計がかかり、スタミナやパワーのある馬、差し馬が届きやすくなります。',
+ '芝含水率':'芝コースの土に含まれる水分の割合（％）です。目安は競馬場ごとに違い、中山は良13以下・稍重11〜15・重14〜18・不良17以上、阪神は良14以下・稍重12〜16・重14〜18・不良16以上（範囲は重なり、数値だけで馬場状態は決まりません）。高いほど湿って時計がかかり、スタミナやパワーが問われやすくなります。低いほど乾いて硬くなり、時計が速くなりやすい傾向です。クッション値と合わせて芝の状態を判断します。',
+ 'ダート含水率':'ダートコースの砂に含まれる水分の割合（％）です。全場共通の目安は良9以下・稍重7〜13・重11〜16・不良14以上（範囲は重なり、数値だけで馬場状態は決まりません）。高いほど砂が締まって脚抜きが良くなり、時計が速くなって前が残りやすくなります。低いほど乾いて時計がかかり、前が苦しくなって差しが届きやすくなります。',
  '時計傾向':'当日のレースで出ている走破時計が、標準と比べて速いか遅いかの傾向です。速い日はスピードや先行力が活きやすく、遅い日はスタミナが問われます。過去走の時計を比べるときも、その日の傾向を差し引いて見る必要があります。',
  '脚質傾向':'当日のレースで逃げ・先行・差しなど、どの脚質が好走しているかの傾向です。前が残る日は先行馬が有利になり、差しが決まる日は後ろからでも届きます。次のレースの展開や位置取りを考える材料になります。',
  '内外の有利不利':'コースの内側と外側、どちらを通った馬が好走しているかの傾向です。内が有利なら内枠や内を通れる馬、外が伸びる日なら外枠や外から差す馬の評価が上がります。枠順の評価が変わるため、馬場の荒れ具合と合わせて見ます。',
@@ -139,6 +139,23 @@ const CW_TERM_HELP={
  '内・外':'コースの内側と外側、どちらを通った馬が好走しているかの傾向です。内が有利なら内枠や内を通れる馬、外が伸びる日なら外枠や外から差す馬の評価が上がります。',
  '出走取消・除外':'出走を取りやめた馬・除外された馬の情報です。頭数が減ると展開やペースが変わることがあります。買い目やWIN5の候補からは外し、購入済みの場合は返還の対象になります。'
 };
+// クッション値・含水率の目安バー（たかし指示 2026-12-27）：「？」説明の中で現在値の位置を表示。目安は参考。
+const CW_TERM_GAUGE={
+ 'クッション値':{min:6,max:13,unit:'',zones:[[6,7,'軟らかめ','#7ba7d9'],[7,8,'やや軟','#a8c6e8'],[8,10,'標準','#9fc49f'],[10,12,'やや硬','#e8c48a'],[12,13,'硬め','#e0a458']]},
+ '芝含水率':{min:5,max:25,unit:'%',zones:[[5,13,'良の目安','#e0a458'],[13,16,'稍重〜重','#9fc49f'],[16,25,'重〜不良','#7ba7d9']]},
+ 'ダート含水率':{min:5,max:20,unit:'%',zones:[[5,9,'良の目安','#e0a458'],[9,14,'稍重〜重','#9fc49f'],[14,20,'重〜不良','#7ba7d9']]}
+};
+function cwGaugeHTML(term,row){
+ const g=CW_TERM_GAUGE[term];if(!g)return '';
+ const raw=(row.querySelector('b')?.textContent||'').replace(/（[^）]*）/g,'');
+ const vals=[...raw.matchAll(/(\d+(?:\.\d+)?)/g)].map(m=>Number(m[1])).filter(x=>x>=g.min&&x<=g.max);
+ const pct=x=>Math.min(100,Math.max(0,(x-g.min)/(g.max-g.min)*100));
+ const zones=g.zones.map(z=>'<div style="flex:'+(z[1]-z[0])+' 1 0;background:'+z[3]+';opacity:.55"></div>').join('');
+ const labels=g.zones.map(z=>'<div style="flex:'+(z[1]-z[0])+' 1 0;text-align:center">'+z[2]+'<br>'+z[0]+'〜'+z[1]+g.unit+'</div>').join('');
+ const markers=vals.slice(0,2).map((x,i)=>'<i title="'+x+g.unit+'" style="position:absolute;left:calc('+pct(x)+'% - 1px);top:-3px;width:3px;height:16px;border-radius:2px;background:#22344a"></i><span style="position:absolute;left:'+pct(x)+'%;top:'+(-17-i*11)+'px;transform:translateX(-50%);font-size:10px;font-weight:800;color:#22344a;white-space:nowrap">'+x+g.unit+'</span>').join('');
+ const cur=vals.length?'<div style="margin-top:2px">現在値 '+vals.slice(0,2).map(x=>x+g.unit).join('・')+'（目安）</div>':'';
+ return '<div class=term-gauge style="margin:'+(vals.length>1?30:18)+'px 2px 2px"><div style="position:relative;display:flex;height:10px;border-radius:5px;overflow:visible">'+zones+markers+'</div><div style="display:flex;font-size:10px;color:#66788d;margin-top:3px;line-height:1.35">'+labels+'</div>'+cur+'</div>';
+}
 window.cwTermHelp=function(btn){
  const box=btn.closest('.row,.cw-trend-rowlabel,.cw-change-row')?.querySelector('.term-help-text')||btn.parentElement?.nextElementSibling;
  if(box){box.hidden=!box.hidden;btn.setAttribute('aria-expanded',String(!box.hidden));}
@@ -154,7 +171,7 @@ function cwAddTermHelp(){
   btn.onclick=()=>cwTermHelp(btn);label.appendChild(btn);
   const box=document.createElement('div');box.className='term-help-text';box.hidden=true;
   box.style.cssText='flex-basis:100%;font-size:12px;color:#52637a;padding:4px 0 2px;line-height:1.5';
-  box.textContent=text;
+  box.innerHTML=esc(text)+cwGaugeHTML(term,r);
   if(r.classList.contains('cw-trend-rowlabel')){box.style.gridColumn='1/-1';r.after(box);}
   else{r.appendChild(box);r.style.flexWrap='wrap';}
  });
