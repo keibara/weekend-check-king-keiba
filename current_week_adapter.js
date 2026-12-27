@@ -23,7 +23,8 @@ meetings.splice(0,meetings.length,...days.flatMap(date=>venues.map(venue=>({date
 for(const q of CW.meetingUpdates||[]){const m=meetings.find(m=>m.date===q.date&&m.venue===q.venue);if(m)Object.assign(m,q.values,{更新時刻:q.observedAt});}
 win5Sets.splice(0,win5Sets.length,...days.map(date=>CW.win5.find(x=>x.date===date)||({date,ids:[null,null,null,null,null],notice:'WIN5対象5競走の公式登録待ち。未確認の組合せを生成しません。',source:'https://www.jra.go.jp/keiba/'})));
 win5Selected.clear();w5Restore();
-day=0;v=0;race=0;heads[4]='部分総合';
+// 初期表示は当日の開催日（更新時に日曜なら日曜分）。開催日前は初日、終了後は最終日。
+day=(()=>{const t=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});const i=days.indexOf(t);return i>=0?i:(t>days[days.length-1]?days.length-1:0)})();v=0;race=0;heads[4]='部分総合';
 // Use exact current week source records only.
 const cwReviewLink=reviewLinkInfo;
 reviewLinkInfo=function(r,h){
